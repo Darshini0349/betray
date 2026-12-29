@@ -3,6 +3,7 @@
 //   The card: who you fought, the verdict, "You lied X times. It believed you Y times.",
 //   a strip with one mark per turn, your best lie (on a win), one tip from this fight,
 //   RETRY / MAP and your record for this act.
+//   After a win, SHARE YOUR WIN (share.js): under the card on a big screen, else in the top corner.
 //   After three losses in a row, one more button: the same boss with less health (engine/help.js).
 // RETRY is the main button and has focus, so Enter (or Space) fights again at once:
 // curtains (0.38s) and straight into the first guess, no intro. M or Esc goes to the map.
@@ -13,6 +14,7 @@ import { directionLabel } from '../engine/directions.js';
 import { HELP, lostInRow, needsHelp } from '../engine/help.js';
 import { paletteFor, maskColors, applyLevelColors, theme } from '../theme.js';
 import { fightTip, MARKS, markWord, stripSummary, times } from './coach.js';
+import { createShareButton } from './share.js';
 
 export { times };
 
@@ -154,6 +156,7 @@ export function createResultScreen(app, { level, won, stats, record, history = [
   };
   window.addEventListener('keydown', onKey);
   app.ui.appendChild(el);
+  const share = won ? createShareButton(app, { level, turns: history.length, helped }) : null;
   el.querySelector('[data-go="retry"]').focus({ preventScroll: true });
 
   let time = 0;
@@ -177,6 +180,17 @@ export function createResultScreen(app, { level, won, stats, record, history = [
   const PEEK = 90;
   const TILT = 3; // the card hangs a little crooked: its high corner is this much higher
   function fit() {
+    fitCard();
+    if (!share) return;
+    // a big screen: the share button hangs under the card, where you're looking
+    const L = layout();
+    const under = el.offsetTop + el.offsetHeight + theme.space.s + TILT;
+    const big = (theatre.innerWidth(L) - el.offsetWidth) / 2 - theme.space.m >= 150;
+    const fits = big && L.h - under >= 44 + theme.space.s;
+    share.el.classList.toggle('under', fits);
+    share.el.style.top = fits ? `${Math.round(under)}px` : '';
+  }
+  function fitCard() {
     el.style.marginTop = '';
     const L = layout();
     const drape = Math.max(44, L.h * theme.stage.valance);
@@ -290,6 +304,7 @@ export function createResultScreen(app, { level, won, stats, record, history = [
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', fit);
       el.remove();
+      share?.remove();
     },
   };
 }

@@ -6,9 +6,10 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
 // What the app keeps for offline play. Not the old .woff fonts (a browser that can run the
-// helper uses the smaller .woff2 ones) and not the big icons (only used while installing).
+// helper uses the smaller .woff2 ones) and not the big icons and the link
+// picture (the game itself never shows those).
 export function offlineFiles(names) {
-  return names.filter((n) => n !== 'sw.js' && !/(\.(woff|txt|map)|-512\.png)$/.test(n)).map((n) => (n === 'index.html' ? './' : n));
+  return names.filter((n) => n !== 'sw.js' && !/(\.(woff|txt|map)|-512\.png|share\.jpg)$/.test(n)).map((n) => (n === 'index.html' ? './' : n));
 }
 
 export function fillTemplate(template, files, version) {

@@ -13,6 +13,10 @@ export async function audit(A) {
   const vh = innerHeight;
 
   function check(where) {
+    if (innerWidth !== vw || innerHeight !== vh) {
+      issues.push(`${where}: the window changed size during the audit (${innerWidth}x${innerHeight}): run it again`);
+      return;
+    }
     // with dialogs open, only the top one is visible; with none, the whole page layer
     const dialogs = document.querySelectorAll('#ui .modal-backdrop');
     const root = dialogs.length ? dialogs[dialogs.length - 1] : document.getElementById('ui');
@@ -66,10 +70,16 @@ export async function audit(A) {
         const oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
         if (ox > 2 && oy > 2) issues.push(`${a.name} overlaps ${b.name}`);
       }
-    // the poster stays below the top drape
+    // the poster stays below the top drape, and below the button in the corner
     const poster = document.querySelector('.poster');
     const drape = Math.max(44, vh * theme.stage.valance);
     if (poster && poster.getBoundingClientRect().top < drape - 0.5) issues.push(`${where}: the poster covers the top curtain`);
+    const corner = document.querySelector('.share-btn')?.getBoundingClientRect();
+    if (poster && corner) {
+      // (the button is 44 px high for thumbs, its word only 13: a few px of overlap can't be seen)
+      const b = poster.getBoundingClientRect();
+      if (b.top < corner.bottom - 6 && b.bottom > corner.top + 6 && b.right > corner.left && b.left < corner.right) issues.push(`${where}: the poster covers the SHARE button`);
+    }
     // nothing scrolls
     if (document.scrollingElement.scrollHeight > vh + 1 || document.scrollingElement.scrollWidth > vw + 1) issues.push(`${where}: the page scrolls`);
     for (const s of document.querySelectorAll('.sheet')) if (s.scrollHeight > s.clientHeight + 1) issues.push(`${where}: the dialog needs scrolling`);
@@ -113,6 +123,14 @@ export async function audit(A) {
   document.getAnimations().forEach((a) => a.finish());
   check('win poster');
   seen.push('win poster');
+  // The card for browsers that can neither share nor copy
+  const { openCopyCard, shareText, gameLink } = await import('/src/ui/share.js');
+  const words = openCopyCard(A, `${shareText({ level: noteLevel(6), turns: 48, helped: true })}\n${gameLink()}`);
+  check('share card');
+  const box = document.querySelector('.share-words');
+  if (box.scrollHeight > box.clientHeight + 1) issues.push('share card: the words need scrolling');
+  seen.push('share card');
+  words.close();
   await D.loss();
   A.step(1);
   document.getAnimations().forEach((a) => a.finish());

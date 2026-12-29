@@ -3,7 +3,7 @@
 // - focus moves in, Tab stays inside, and focus goes back where it was on close
 // - keys pressed inside never reach the game (arrows on a slider won't dodge or move the map)
 
-const FOCUSABLE = 'button, input, select, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 export function openDialog(root, { html, label, onClose, onKey, closeOnBackdrop = true, className = '' }) {
   const before = document.activeElement;

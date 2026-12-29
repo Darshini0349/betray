@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { offline } from './pwa/offline.js';
 
-// Dev-only: POST a PNG to /__shot?name=after/1440-mid to save it under docs/screens/.
+// Dev-only: POST a PNG (or JPEG) to /__shot?name=after/1440-mid to save it under docs/screens/.
 // Used by dev/drive.js to take full-size screenshots of the canvas.
 function screenshotSaver() {
   return {
@@ -13,7 +13,8 @@ function screenshotSaver() {
       server.middlewares.use('/__shot', (req, res) => {
         const name = new URL(req.url, 'http://x').searchParams.get('name') ?? 'shot';
         const safe = normalize(name).replace(/^(\.\.[/\\])+/, '').replace(/[^\w/\\-]/g, '_');
-        const file = join(process.cwd(), 'docs', 'screens', `${safe}.png`);
+        const type = req.headers['content-type'] === 'image/jpeg' ? 'jpg' : 'png';
+        const file = join(process.cwd(), 'docs', 'screens', `${safe}.${type}`);
         const chunks = [];
         req.on('data', (c) => chunks.push(c));
         req.on('end', () => {

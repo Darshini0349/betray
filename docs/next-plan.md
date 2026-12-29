@@ -1,6 +1,7 @@
 # What's next for BETRAY
 
-Status on 2026-12-29: **steps 1, 3 and 4 are done, and the game is online.** Step 2 is still open: the user plays.
+Status on 2026-12-29: **steps 1, 3, 4, 5 and 6 are done, and the game is online.** Step 2 is still open: the user plays.
+Next: step 7, friends play.
 
 All ten acts are built. The game doesn't need an Act XI. It needs to be safe, fair and online.
 
@@ -60,6 +61,28 @@ mistakes (the sizes of the mistakes are guesses; 1,200 fights each):
   reload, swipes work at phone size, and `?act=` is off (visitors start at Act I).
 - `public/font-licenses.txt` goes along, because the two fonts ask for that.
 - **Still open:** a person playing it on a real phone, with sound.
+
+## 5. Easier to start (done)
+
+- A how-to-play note in three simple steps before every act.
+- INSTALL APP: its own icon and window, and it opens without internet. Checked in Chrome and Edge on the live address,
+  not on a real phone.
+
+## 6. Easy to share (done)
+
+The game needs players now, and they come from links sent to friends. A sent link used to show no picture.
+
+- **A picture for the link:** the mask, the name and "It learns you. Lie to it." show up when the link is sent in a chat.
+- **A SHARE button on the winning poster.** On a phone it opens the phone's own share window. On a laptop it copies the
+  text. Example: "I betrayed THE COUNTER in 17 turns. Can you?" and the link.
+- It only shares what the player taps to share. No accounts, no tracking.
+- The button hangs under the poster on a big screen, and sits in the top corner on a small one: the card had no room left.
+- Rules, damage and bosses stay the same. RETRY stays the main button.
+
+## 7. Friends play, then fix
+
+Three friends who don't know the game. Watch, don't explain. Write down where they stop, what they ask and which act
+stops them. Then change the difficulty from what really happened, not from bots.
 
 ## Not now
 

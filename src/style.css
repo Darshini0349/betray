@@ -1017,3 +1017,48 @@ button {
   width: 0.7em;
   font-weight: 700;
 }
+
+/* ---- Share a win (src/ui/share.js) ---- */
+.share-btn {
+  isolation: isolate;
+}
+.share-btn::before {
+  /* a dark label, so the words never sit on the pale mask; thumbs still get the full 44 px */
+  content: '';
+  position: absolute;
+  inset: 6px 2px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--night) 78%, transparent);
+  border: 1px solid var(--bone-dim);
+}
+.share-btn:hover::before {
+  border-color: var(--bone);
+}
+.share-btn.under {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+  min-width: 230px; /* COPIED! doesn't make it jump */
+}
+.share-btn.under::before {
+  inset: 0;
+}
+.share-words {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: var(--space-m);
+  padding: var(--space-s);
+  resize: none;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 400 16px/1.4 var(--font-body);
+}
+.share-words:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.sheet.share .sheet-help {
+  margin-top: 0;
+}

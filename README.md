@@ -4,7 +4,7 @@ A boss fight in the browser. The boss learns how you dodge and shows its guess (
 You win by teaching it a false habit, then breaking it.
 
 Plain JavaScript, HTML Canvas and Web Audio. No backend, no images or sound files: everything
-is drawn and played in code. (Only the app icons are pictures, made from the game's own mask.)
+is drawn and played in code. (Only the app icons and the link's picture are image files, made by the game itself.)
 
 **Play it:** https://darshini0349.github.io/betray/
 
@@ -69,6 +69,14 @@ internet too. Where the browser has no install window (iPhone, Firefox), the but
 - `dev/icons.js`: draws the icons again if the mask changes.
 
 Installing needs a secure address: the live site or `localhost`, not a Wi-Fi address like `http://192.168…`.
+
+## Share it
+
+- A link sent in a chat shows `public/share.jpg` and the words in `index.html`. The game's public address
+  is written there too (`canonical`, `og:url`, `og:image`): change all three if it moves.
+- SHARE YOUR WIN on a winning poster (`src/ui/share.js`): the share window on a phone, a copy on a computer.
+  Nothing is sent unless the player presses it.
+- `dev/icons.js` draws the picture again.
 
 ## Add a level
 
