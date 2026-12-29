@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import { offline } from './pwa/offline.js';
 
 // Dev-only: POST a PNG to /__shot?name=after/1440-mid to save it under docs/screens/.
 // Used by dev/drive.js to take full-size screenshots of the canvas.
@@ -27,7 +28,7 @@ function screenshotSaver() {
 
 export default defineConfig({
   base: './', // relative links, so the build works at any address (GitHub Pages serves it under /betray/)
-  plugins: [screenshotSaver()],
+  plugins: [screenshotSaver(), offline()],
   server: { port: 5530, strictPort: true, host: true },
   preview: { port: 5531, strictPort: true, host: true },
   test: {

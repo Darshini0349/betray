@@ -7,6 +7,7 @@ import { drawTitleCard } from '../render/hud.js';
 import { theme, paletteFor } from '../theme.js';
 import { getLevel } from '../levels/index.js';
 import { openSettings } from './settings.js';
+import { createInstallButton } from './install.js';
 
 const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
 const smooth = (cur, target, dt, speed) => cur + (target - cur) * (1 - Math.exp(-dt * speed));
@@ -61,6 +62,7 @@ export function createTitleScreen(app) {
     openSettings(app);
   });
   app.ui.appendChild(gear);
+  const install = createInstallButton(app);
   play.focus({ preventScroll: true });
 
   const pose = { gazeX: 0, gazeY: 0, squint: 0.2, smirk: 0 };
@@ -165,6 +167,7 @@ export function createTitleScreen(app) {
       window.removeEventListener('keydown', onKey);
       el.remove();
       gear.remove();
+      install.remove();
     },
   };
 }

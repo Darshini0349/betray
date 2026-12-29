@@ -4,7 +4,7 @@ A boss fight in the browser. The boss learns how you dodge and shows its guess (
 You win by teaching it a false habit, then breaking it.
 
 Plain JavaScript, HTML Canvas and Web Audio. No backend, no images or sound files: everything
-is drawn and played in code.
+is drawn and played in code. (Only the app icons are pictures, made from the game's own mask.)
 
 **Play it:** https://darshini0349.github.io/betray/
 
@@ -56,6 +56,19 @@ Winning that way still opens the next act. The map says HELPED until you also be
 
 Every push to `main` runs all tests, builds the game and publishes it to GitHub Pages
 (`.github/workflows/deploy.yml`). If a test fails, the old version stays online.
+
+## Install it as an app
+
+INSTALL APP on the title screen gives BETRAY its own icon and window, and it then opens without
+internet too. Where the browser has no install window (iPhone, Firefox), the button shows the steps.
+
+- `public/manifest.webmanifest`: the app's name, colours and icons.
+- `src/ui/install.js`: the button, and the steps for each kind of browser.
+- `pwa/`: writes `sw.js` into the build, the helper that keeps a copy of the game for offline play.
+  It isn't there in the dev server. A new version shows at the next start with internet.
+- `dev/icons.js`: draws the icons again if the mask changes.
+
+Installing needs a secure address: the live site or `localhost`, not a Wi-Fi address like `http://192.168…`.
 
 ## Add a level
 

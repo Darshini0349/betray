@@ -83,6 +83,14 @@ export async function audit(A) {
   A.step(0.5);
   check('title');
   seen.push('title');
+  // The install steps for each kind of browser
+  const { openInstallHelp, INSTALL_STEPS } = await import('/src/ui/install.js');
+  for (const way of Object.keys(INSTALL_STEPS)) {
+    const dlg = openInstallHelp(A, way);
+    check(`install steps (${way})`);
+    seen.push(`install steps (${way})`);
+    dlg.close();
+  }
   A.go('map', {}, { instant: true });
   A.step(0.5);
   check('map');

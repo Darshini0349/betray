@@ -992,3 +992,28 @@ button {
     line-height: 1.25;
   }
 }
+
+/* ---- Install as an app (src/ui/install.js) ---- */
+.install-btn {
+  right: auto;
+  left: max(var(--space-xs), env(safe-area-inset-left));
+}
+.install-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.install-steps li {
+  display: flex;
+  gap: 10px;
+  font: 400 17px/1.35 var(--font-body);
+  text-wrap: balance;
+}
+.install-steps li b {
+  flex: none;
+  width: 0.7em;
+  font-weight: 700;
+}

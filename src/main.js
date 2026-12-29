@@ -8,8 +8,10 @@ import './style.css';
 import { applyThemeToCss } from './theme.js';
 import { createApp } from './ui/app.js';
 import { getLevel } from './levels/index.js';
+import { watchInstall } from './ui/install.js';
 
 applyThemeToCss();
+watchInstall(); // before anything else: the browser offers its install window only once
 
 const game = createApp({
   canvas: document.getElementById('stage'),
@@ -26,6 +28,13 @@ document.fonts?.load(`700 16px Inter`);
 
 // Handy for poking at the game from the browser console.
 window.__betray = game.app;
+
+// The finished build keeps a copy of itself, so it also opens without internet (pwa/).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch(() => {}); // the game works fine without it
+  });
+}
 
 // Dev server only (never in the finished build): http://localhost:5530/?act=4 opens that act at
 // once, even if it's still locked on the map.
