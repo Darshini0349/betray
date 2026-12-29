@@ -6,6 +6,8 @@ You win by teaching it a false habit, then breaking it.
 Plain JavaScript, HTML Canvas and Web Audio. No backend, no images or sound files: everything
 is drawn and played in code.
 
+**Play it:** https://darshini0349.github.io/betray/
+
 ## Run it
 
 You need Node 22 or newer (built and tested on Node 24).
@@ -22,7 +24,7 @@ Then open http://localhost:5530. To play on a phone on the same Wi-Fi, open
 | --- | --- |
 | `npm test` | runs all tests (brain maths, damage, bots over 2,000 fights, tutorial, contrast, poster text) |
 | `npm run build` | makes the finished site in `dist/` |
-| `npm run preview` | serves `dist/` on http://localhost:5531 |
+| `npm run preview` | serves `dist/` on http://localhost:5531/betray/, the way it runs online |
 
 ## How to play
 
@@ -44,6 +46,14 @@ Settings has sound, volume, screen shake and a slower timer.
 | X | You | first it guesses you, then the claw is yours and it tells your own lies back, in the same order | remember your lies. Strike its habit, and when it smiles at you, strike where that lie went. In round 3 LEFT is RIGHT |
 
 Each act unlocks once you win the one before it. Winning Act X plays a short ending (any key skips it).
+
+Lost three times in a row? The poster offers a weaker boss: it starts at 65% health, and nothing else changes.
+Winning that way still opens the next act. The map says HELPED until you also beat the full boss.
+
+## Put it online
+
+Every push to `main` runs all tests, builds the game and publishes it to GitHub Pages
+(`.github/workflows/deploy.yml`). If a test fails, the old version stays online.
 
 ## Add a level
 
@@ -87,7 +97,7 @@ Each act unlocks once you win the one before it. Winning Act X plays a short end
 
 ## Where things are
 
-- `src/engine/`: the fight rules, no drawing (fully tested)
+- `src/engine/`: the fight rules, no drawing (fully tested); `help.js` holds the two numbers for the help after losing
 - `src/brains/`: how bosses guess
 - `src/levels/`: one file per level
 - `src/render/`: everything drawn on the canvas (stage, mask, claw, health bars)

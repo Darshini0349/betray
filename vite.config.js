@@ -26,6 +26,7 @@ function screenshotSaver() {
 }
 
 export default defineConfig({
+  base: './', // relative links, so the build works at any address (GitHub Pages serves it under /betray/)
   plugins: [screenshotSaver()],
   server: { port: 5530, strictPort: true, host: true },
   preview: { port: 5531, strictPort: true, host: true },

@@ -1,6 +1,6 @@
 # What's next for BETRAY
 
-Status on 2026-12-29: **step 1 is done.** Step 2 is next: the user plays. Steps 3 and 4 wait for the user's OK.
+Status on 2026-12-29: **steps 1 and 3 are done.** Step 2 is still open: the user plays. Step 4 is ready, but not online yet: it waits for the user's OK.
 
 All ten acts are built. The game doesn't need an Act XI. It needs to be safe, fair and online.
 
@@ -19,7 +19,7 @@ One or two fights each in Acts VIII, IX and X. No person has tried them. What to
 - **IX:** do you notice which mask is NEXT?
 - **X:** is the mirror too confusing? Is the fight too long?
 
-## 3. Help after losing
+## 3. Help after losing (done)
 
 Each act stays locked until you beat the one before it, so one hard act hides everything after it. Bots that make human
 mistakes (the sizes of the mistakes are guesses; 1,200 fights each):
@@ -33,16 +33,33 @@ mistakes (the sizes of the mistakes are guesses; 1,200 fights each):
 | X | 13% | 57% | 1% | 20% |
 
 - With today's numbers a good person needs roughly 70 fights to get through Acts VI to X.
-- **The idea:** after 3 losses in a row in an act, the poster offers a weaker boss (65% health). You can say no.
-- A win still opens the next act. The map marks it as won with help.
-- The normal game doesn't change: same rules, same damage, same bosses.
-- Careless play still never wins in Act X at 65% (0%). The other acts need the same check first.
+- After 3 losses in a row in an act, the poster offers a weaker boss (65% health). RETRY stays the main button, so saying
+  no is just pressing Enter as before.
+- With the weaker boss, RETRY and RESTART keep it. The poster then has a FULL BOSS button to go back.
+- A win still opens the next act. The poster says "You win, with help", and the map says HELPED until you beat the full boss.
+- The normal game didn't change: same rules, same damage, same bosses. The two numbers are in `src/engine/help.js`.
+
+**Careless play still loses** (1,500 fights each, every act, weaker boss):
+
+| Plan | Best act for it | Wins there |
+| --- | --- | --- |
+| Always the same side | VII | 11% |
+| Always go where it says | VII | 10% |
+| Random moves | II | 9% |
+| Left, right, left, right / round in a circle / never where it says | any | 0% |
+
+- One thing to know: Act I's plan (go along until it's sure, then switch), played without a single slip, wins 98% in
+  Act VI with the weaker boss. It wins 20% against the full one. So with help you can pass Act VI without learning its song.
 
 ## 4. Online
 
-- The finished build is 416 KB, so it can go on GitHub Pages, like the portfolio.
-- Before that: play it on a real phone, and listen to the sounds. Neither has been checked by a person in the later acts.
-- Going public needs the user's clear OK.
+- The finished build is about 430 KB. It goes on GitHub Pages, at `https://darshini0349.github.io/betray/`.
+- `.github/workflows/deploy.yml` does it on every push to `main`: all tests, then the build, then online. If a test
+  fails, the old version stays up.
+- Checked on the finished build, served under `/betray/` as GitHub does: every file loads, a win is remembered after a
+  reload, swipes work at phone size, and `?act=` is off (visitors start at Act I).
+- `public/font-licenses.txt` goes along, because the two fonts ask for that.
+- **Still open:** a person playing it on a real phone, with sound.
 
 ## Not now
 
