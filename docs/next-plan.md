@@ -1,12 +1,12 @@
 # What's next for BETRAY
 
-Status on 2026-12-29: **steps 1 and 3 are done.** Step 2 is still open: the user plays. Step 4 is ready, but not online yet: it waits for the user's OK.
+Status on 2026-12-29: **steps 1, 3 and 4 are done, and the game is online.** Step 2 is still open: the user plays.
 
 All ten acts are built. The game doesn't need an Act XI. It needs to be safe, fair and online.
 
 ## 1. A safe copy (done)
 
-- BETRAY has its own git project now, on the branch `main`. It has no online copy.
+- BETRAY has its own git project now, on the branch `main`.
 - Checked: a fresh copy made from it installs, passes all 388 tests and builds.
 - 352 MB of the 353 MB are check pictures (`docs/screens/`). They are left out, so git does **not** protect them.
   The game itself is about 1 MB.
@@ -51,7 +51,7 @@ mistakes (the sizes of the mistakes are guesses; 1,200 fights each):
 - One thing to know: Act I's plan (go along until it's sure, then switch), played without a single slip, wins 98% in
   Act VI with the weaker boss. It wins 20% against the full one. So with help you can pass Act VI without learning its song.
 
-## 4. Online
+## 4. Online (done)
 
 - The finished build is about 430 KB. It goes on GitHub Pages, at `https://darshini0349.github.io/betray/`.
 - `.github/workflows/deploy.yml` does it on every push to `main`: all tests, then the build, then online. If a test
