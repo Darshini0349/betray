@@ -37,6 +37,11 @@ export default {
   },
 
   intro: ['It remembers every lie.', "Don't repeat yourself."],
+  note: [
+    'It remembers your lies. An eye on the floor marks a used one.',
+    "Go one way until it's sure. Then lie, to a spot with no eye.",
+    'No good spot left? Make a new habit, and they all work again.',
+  ],
 
   // The first eye stops the clock, and it can't be missed. With two eyes down, the last way out
   // is the best first step of a new habit: one more lie, and it starts to learn that side.

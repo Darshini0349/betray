@@ -52,6 +52,11 @@ export default {
   },
 
   intro: ['It has your face.', 'Every lie you tell,', 'it tells you back.'],
+  note: [
+    'First it has the claw. Go one way, then lie. Remember your lies!',
+    'Then the claw is yours. Strike where it keeps going.',
+    'If it smiles, it tells your lies back, in order. Strike there.',
+  ],
   winLine: 'YOU KNEW YOU',
   loseLine: 'YOU FOOLED YOU',
   ending: true, // a short last scene after the first bow (src/ui/endingScreen.js)

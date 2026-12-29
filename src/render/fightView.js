@@ -7,7 +7,7 @@
 //   view.onScene({ flips, was }): Act X, the claw changes hands (flips: left and right change places too)
 //   view.update(dt, model); view.draw(ctx, model);
 
-import { SPOT_OFFSETS, spotPosition } from './layout.js';
+import { SPOT_OFFSETS, spotPosition, introLayout } from './layout.js';
 import { drawMask, crackFor, drawTwinRibbon } from './mask.js';
 import { drawClaw } from './claw.js';
 import { drawPlayer } from './player.js';
@@ -915,8 +915,11 @@ export function createFightView(P, { reducedMotion = () => false, level: act = n
 
     if (wear) wear.drawNext(ctx, v, L, F);
     drawMirror(ctx, L, a.glass, P, anim.end?.winner === 'player' ? easeOut(clamp01(anim.end.t / 0.35)) : 0);
-    drawArena(ctx, v, L, show);
-    drawPlayerWithTrail(ctx, v, L);
+    if (v.phase !== 'intro') {
+      // (before the act, the note lies on the floor: ui/actNote.js)
+      drawArena(ctx, v, L, show);
+      drawPlayerWithTrail(ctx, v, L);
+    }
     if ((show || claws[0].alpha > 0.01) && t && !mine(v)) drawClawNow(ctx, v, L, t);
     drawHand(ctx, v, L);
 
@@ -1023,16 +1026,16 @@ export function createFightView(P, { reducedMotion = () => false, level: act = n
 
   // The level opens like a play: the act, its name, two lines of stage direction.
   function drawIntro(ctx, v, L) {
-    const titleSize = L.meter.word * 1.15;
-    const kickY = drawTitleCard(
+    const I = introLayout(L); // (the note between the name and the prompt is a page element: ui/actNote.js)
+    drawTitleCard(
       ctx,
       {
         x: L.w / 2,
         y: L.hint.y,
         kicker: `ACT ${roman(v.level.id)}${v.slowTimer ? ' · SLOW TIMER' : ''}`,
         title: v.level.name.toUpperCase(),
-        size: titleSize,
-        kickerSize: L.meter.label * 1.15,
+        size: I.title,
+        kickerSize: I.kicker,
         color: P.bone,
         maxWidth: theatre.innerWidth(L) - 24,
       },
@@ -1041,15 +1044,11 @@ export function createFightView(P, { reducedMotion = () => false, level: act = n
     );
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `400 ${Math.round(L.hint.size)}px ${F.body}`;
-    ctx.fillStyle = P.boneShade;
-    const y0 = kickY + L.hint.size * 1.7;
-    v.level.intro.forEach((line, i) => ctx.fillText(line, L.w / 2, y0 + i * L.hint.size * 1.5));
     const pulse = v.reducedMotion ? 1 : 0.65 + 0.35 * Math.sin(v.time * 4);
     ctx.globalAlpha = pulse;
     ctx.fillStyle = P.brass;
     ctx.font = `700 ${Math.round(L.hint.size)}px ${F.body}`;
-    ctx.fillText(touchFirst(L.tall) ? 'Tap to begin' : 'Press any key to begin', L.w / 2, L.arena.cy + L.arena.step * 1.55);
+    ctx.fillText(touchFirst(L.tall) ? 'Tap to begin' : 'Press any key to begin', L.w / 2, I.prompt);
     ctx.globalAlpha = 1;
   }
 

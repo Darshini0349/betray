@@ -12,7 +12,7 @@ describe('level list', () => {
 
   it('every real level has everything a fight needs', () => {
     for (const level of levels.filter((l) => !l.comingSoon)) {
-      for (const key of ['id', 'name', 'brain', 'hp', 'rules', 'timing', 'theme', 'intro', 'tutorial', 'look']) {
+      for (const key of ['id', 'name', 'brain', 'hp', 'rules', 'timing', 'theme', 'intro', 'note', 'tutorial', 'look']) {
         expect(level, `level ${level.id} is missing ${key}`).toHaveProperty(key);
       }
       const brain = level.brain(level.brainParams, { pick: (l) => l[0] });

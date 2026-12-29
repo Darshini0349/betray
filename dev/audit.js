@@ -87,6 +87,19 @@ export async function audit(A) {
   A.step(0.5);
   check('map');
   seen.push('map');
+  // The note before every act: it fits between the act's name and "press any key".
+  const { getLevel: noteLevel } = await import('/src/levels/index.js');
+  const { fightLayout, introLayout } = await import('/src/render/layout.js');
+  for (let id = 1; id <= 10; id++) {
+    const level = noteLevel(id);
+    A.go('fight', { level }, { instant: true });
+    A.step(0.1);
+    check(`Act ${id} note`);
+    seen.push(`Act ${id} note`);
+    const n = document.querySelector('.act-note').getBoundingClientRect();
+    const I = introLayout(fightLayout(vw, vh, { twins: level.twins, wings: Boolean(level.masks) }));
+    if (n.top < I.top - 1 || n.bottom > I.bottom + 1) issues.push(`Act ${id} note is ${Math.round(n.height)} px high, but there is room for ${Math.round(I.bottom - I.top)}`);
+  }
   await D.win();
   A.step(1);
   document.getAnimations().forEach((a) => a.finish());

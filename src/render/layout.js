@@ -127,3 +127,20 @@ export function spotPosition(layout, spot) {
   const [ox, oy] = SPOT_OFFSETS[spot] ?? SPOT_OFFSETS.center;
   return { x: layout.arena.cx + ox * layout.arena.step, y: layout.arena.cy + oy * layout.arena.step };
 }
+
+// The card before an act: its name where the hints go, "press any key" on the floor, and between
+// them the room for the note (src/ui/actNote.js).
+export function introLayout(L) {
+  const title = L.meter.word * 1.15;
+  const kicker = L.meter.label * 1.15;
+  const prompt = L.arena.cy + L.arena.step * 1.55;
+  const curtain = L.w * (L.tall ? theme.stage.curtainTall : L.h < 460 ? theme.stage.curtainShort : theme.stage.curtain);
+  return {
+    title,
+    kicker,
+    prompt,
+    top: L.hint.y + title * 0.88 + kicker * 0.6 + SP.s,
+    bottom: prompt - L.hint.size * 0.6 - SP.s,
+    width: Math.min(L.w - 2 * curtain - 2 * SP.s, 650),
+  };
+}

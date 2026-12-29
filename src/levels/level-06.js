@@ -38,6 +38,11 @@ export default {
   },
 
   intro: ["It doesn't watch you. It listens.", 'Play it a song. Then play it wrong.'],
+  note: [
+    "You can't go to the same spot twice in a row.",
+    'Make a pattern of three, like LEFT, RIGHT, UP. Repeat it.',
+    'At READY TO BETRAY, break the pattern.',
+  ],
 
   // The first fight teaches this song. {next}: the note after your last one. {skip}: the one after that.
   song: ['left', 'right', 'up'],

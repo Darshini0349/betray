@@ -32,6 +32,8 @@ Dodge with the arrow keys, WASD, or a swipe anywhere. Repeat one move until the 
 55% sure, then go a different way: the surer it was, the more the lie hurts it. Esc or P pauses.
 Settings has sound, volume, screen shake and a slower timer.
 
+Before every act, a small note says how to play it in three simple steps. A retry skips it.
+
 | Act | Boss | How it thinks | How to beat it |
 | --- | --- | --- | --- |
 | I | The Counter | counts your recent moves | repeat a move, then break it |
@@ -62,6 +64,8 @@ Every push to `main` runs all tests, builds the game and publishes it to GitHub 
    until the act before it is won. To try it straight away: http://localhost:5530/?act=11 (dev server only).
 2. Change what makes it different:
    - `name`, `tagline`, `intro`: the words on the map and the intro card.
+   - `note`: how to play it, three short steps in simple words (`src/ui/actNote.js`). `{move}` becomes the arrow keys or a swipe.
+     Only quote words that really show on the meter: `tests/actNote.test.js` checks the ones used now.
    - `brain` and `brainParams`: how it thinks. Reuse a brain or add a new file in
      `src/brains/` that exports `(params, rng) => { predict, learn, reset, memory }`
      (see `src/brains/counter.js`). `predict()` may also say `doubting: true` (it aims at a

@@ -24,6 +24,7 @@ import { LAND } from '../render/wardrobe.js';
 import { theme, paletteFor } from '../theme.js';
 import { openPauseMenu } from './pauseMenu.js';
 import { createTutorial } from './tutorial.js';
+import { createActNote } from './actNote.js';
 
 export function createFightScreen(app, { level, retry = false, helped = false }) {
   const fight = createFight(level, { helped });
@@ -74,6 +75,8 @@ export function createFightScreen(app, { level, retry = false, helped = false })
     if (e.code === 'Escape' || e.code === 'KeyP') {
       e.preventDefault();
       pause();
+    } else if (phase === 'intro' && !e.repeat && e.code !== 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      onAny(); // "press any key" means any (arrows, Space and Enter already came through app.input)
     }
   };
   const onHidden = () => {
@@ -109,6 +112,8 @@ export function createFightScreen(app, { level, retry = false, helped = false })
 
   const layout = () => fightLayout(app.stage.width, app.stage.height, { twins: level.twins, wings: Boolean(level.masks) });
 
+  let note = retry ? null : createActNote(app, level, layout); // how to play this act
+
   function setPhase(next, dur = Infinity) {
     phase = next;
     phaseTime = 0;
@@ -127,6 +132,8 @@ export function createFightScreen(app, { level, retry = false, helped = false })
   const half = () => (ticked ? 'late' : 'early');
 
   function nextTurn() {
+    note?.remove();
+    note = null;
     if (result && result.outcome !== 'timeout') app.audio.play('scratch'); // it scratches a new tally
     const was = turn;
     const before = was?.part ?? null;
@@ -376,6 +383,7 @@ export function createFightScreen(app, { level, retry = false, helped = false })
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('blur', onBlur);
       menu?.close();
+      note?.remove();
       corner.remove();
     },
   };

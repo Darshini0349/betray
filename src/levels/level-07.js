@@ -39,6 +39,11 @@ export default {
   },
 
   intro: ['It knows where you go. And when.', 'Be early. Then be late.'],
+  note: [
+    'It guesses where you go, and when: before or after the tick.',
+    "Do the same move at the same time until it's sure.",
+    'Then change one thing: first the place, next time the time.',
+  ],
 
   // `time`: 'same' = lie at the time it expects, 'other' = lie about the time. The clock stops in
   // that half (see src/ui/tutorial.js). `wait` shows until the tick if that half is the late one.

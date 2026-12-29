@@ -33,6 +33,11 @@ export default {
   },
 
   intro: ['It has seen your tricks.', 'Now it expects the lie.'],
+  note: [
+    "Go one way until it's sure. Then lie: go another way.",
+    'After a few lies, it starts to expect them.',
+    "When you see EXPECTS A LIE, don't lie. Go your usual way.",
+  ],
 
   // `untilDoubt` waits for the first turn it expects a lie (and is sure). Without a waitText the
   // hint stays quiet while it waits. "{habit}" becomes your habit's direction: "Go LEFT again."

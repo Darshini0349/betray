@@ -54,6 +54,11 @@ export default {
   },
 
   intro: ["It knows everyone's part.", 'It has been watching you', 'from the wings.'],
+  note: [
+    'It wears the old masks, one at a time, with their old rules.',
+    'One good lie, and the mask falls. NEXT shows who comes after.',
+    'It remembers every lie. Save a new one for the Critic.',
+  ],
   winLine: 'IT HAS YOUR FACE', // when the last mask falls (src/render/fightView.js)
 
   // untilSwap: the first turn of its second mask. untilSeen: the Critic knows one of your lies

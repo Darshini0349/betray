@@ -41,6 +41,11 @@ export default {
   },
 
   intro: ['One knows your habit.', 'One saw your last move.', 'Make them argue.'],
+  note: [
+    'One mask guesses your habit. One guesses your last move.',
+    'Go one way until you see STEP AWAY. Then go another way.',
+    'Now the claws split. Go where neither claw is, and they crash.',
+  ],
 
   // untilSplit: both claws are on one spot, and it's time to step away. untilCrash: they disagree and
   // both are sure (see src/ui/tutorial.js).

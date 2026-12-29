@@ -42,6 +42,11 @@ export default {
   },
 
   intro: ['It watched every act.', 'It knows all of it.'],
+  note: [
+    'It remembers your lies, and it fakes too. Watch its eyes.',
+    "Eyes on you? It's a fake. Go into the claw.",
+    "Eyes not on you? It's real. Go to a spot with no eye on it.",
+  ],
 
   // Fewer hints than before: you know the signs. The one new thing stops the clock.
   tutorial: [

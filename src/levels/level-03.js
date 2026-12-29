@@ -36,6 +36,11 @@ export default {
   },
 
   intro: ['It knows when you run.', "Now it's acting."],
+  note: [
+    "Go one way until it's sure. Then lie: go another way.",
+    'It learns when you lie. Then it fakes: its claw is empty.',
+    "If its eyes look at you, it's a fake. Go into the claw!",
+  ],
 
   // The last step stops the clock on the first fake, and it can't be missed (see src/ui/tutorial.js).
   tutorial: [

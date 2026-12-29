@@ -36,6 +36,12 @@ export default {
   theme: {},
 
   intro: ['It counts every step you take.', 'Teach it a habit. Then break it.'],
+  // How to play it, in simple words, on the card before the act (src/ui/actNote.js).
+  note: [
+    "{move} to dodge. It guesses where you'll go.",
+    'Go the same way a few times. It hits you a little, but it gets sure.',
+    'At READY TO BETRAY, go another way. That lie hurts the boss.',
+  ],
 
   // One short hint per turn on the first fight. `untilSure` waits until the boss is confident.
   tutorial: [
