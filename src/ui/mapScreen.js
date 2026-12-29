@@ -10,6 +10,7 @@ import { createPictures } from '../render/pictures.js';
 import { drawTitleCard } from '../render/hud.js';
 import { theme, paletteFor, maskColors, alpha } from '../theme.js';
 import { levels, getLevel } from '../levels/index.js';
+import { onlyWonWithHelp } from '../engine/help.js';
 import { openSettings } from './settings.js';
 import { touchFirst } from '../input/input.js';
 
@@ -158,7 +159,7 @@ export function createMapScreen(app, { focus: startId } = {}) {
     const act = `Act ${ROMAN[a.id] ?? a.id}`;
     if (a.status === 'soon') return `${act}: coming soon`;
     if (a.status === 'locked') return `${act}: ${a.name}, locked`;
-    return `${act}: ${a.name}. Play`;
+    return `${act}: ${a.name}${onlyWonWithHelp(a.record) ? ', won with help' : ''}. Play`;
   }
 
   function choose(i) {
@@ -299,10 +300,11 @@ export function createMapScreen(app, { focus: startId } = {}) {
         ctx.font = `700 ${Math.round(Math.max(13, L.r * 0.42))}px ${F.display}`;
         ctx.fillStyle = a.status === 'open' ? (i === focus ? P.brass : P.bone) : P.muted;
         ctx.fillText(ROMAN[a.id] ?? String(a.id), s.x, ny);
-        if (a.status !== 'open') {
+        const word = a.status === 'soon' ? 'SOON' : a.status === 'locked' ? 'LOCKED' : i !== focus && onlyWonWithHelp(a.record) ? 'HELPED' : null;
+        if (word) {
           ctx.font = `700 ${Math.round(Math.max(9, L.r * 0.24))}px ${F.body}`;
           spacing(ctx, '0.2em');
-          ctx.fillText(a.status === 'soon' ? 'SOON' : 'LOCKED', s.x + 1, ny + Math.max(13, L.r * 0.42));
+          ctx.fillText(word, s.x + 1, ny + Math.max(13, L.r * 0.42));
           spacing(ctx, '0px');
         } else if (i === focus) {
           ctx.fillStyle = P.brass;
@@ -358,7 +360,7 @@ export function createMapScreen(app, { focus: startId } = {}) {
       ctx.fillText(line1, L.w / 2, cap + L.word * 0.95);
       if (a.status === 'open') {
         const rec = a.record;
-        const text = !rec?.plays ? 'Not played yet' : `Won ${rec.wins} of ${rec.plays}${rec.bestLie >= a.level.rules.betrayalThreshold ? ` · best lie ${Math.round(rec.bestLie * 100)}%` : ''}`;
+        const text = !rec?.plays ? 'Not played yet' : `Won ${rec.wins} of ${rec.plays}${onlyWonWithHelp(rec) ? ' with help' : ''}${rec.bestLie >= a.level.rules.betrayalThreshold ? ` · best lie ${Math.round(rec.bestLie * 100)}%` : ''}`;
         ctx.font = `600 ${Math.round(lineSize * 0.85)}px ${F.body}`;
         ctx.fillStyle = P.muted;
         spacing(ctx, '0.08em');

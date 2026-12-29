@@ -331,5 +331,13 @@ export async function audit(A) {
     const stats = { lies: 14, believed: 11, catches: 5, fooled: 6, seen: 5, reads: 12, timeouts: 2, bestLie: { confidence: 0.81, guess: 'right', move: 'down', turn: 8 } };
     for (const [name, history] of Object.entries(cards)) for (const won of [false, true]) show(`${won ? 'win' : 'loss'} poster (${name})`, won, stats, history);
   }
+  // The offer after three losses, on a long fight's poster in every act, and a win with help.
+  const { offerPoster, LOSERS, KINDS } = await import('./offers.js');
+  for (const id of Object.keys(LOSERS))
+    for (const kind of Object.keys(KINDS)) {
+      offerPoster(A, Number(id), kind);
+      check(`Act ${id} poster (${kind})`);
+      seen.push(`Act ${id} poster (${kind})`);
+    }
   return { size: `${vw}x${vh}`, seen, issues: [...new Set(issues)] };
 }

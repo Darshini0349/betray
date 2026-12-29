@@ -91,7 +91,7 @@ export function createFightView(P, { reducedMotion = () => false, level: act = n
   const wear = act?.masks ? createWardrobe(act, P) : null; // Act IX: the old masks it wears
   const allCracks = () => [...cracks, ...cracks2, ...(wear ? Object.values(wear.cracks).flat() : [])];
   const rings = [];
-  const ghost = { boss: { v: 1, last: 1, hold: 0 }, player: { v: 1, last: 1, hold: 0 } };
+  const ghost = { boss: { v: 0, last: 0, hold: 0 }, player: { v: 0, last: 0, hold: 0 } }; // (they jump to the real bars: a weaker boss doesn't start full)
 
   // Lies it has seen, as spots. They only matter once it's sure, so they only show then.
   const seenSpots = (v) => (v.turn?.seen && v.turn.confidence >= v.level.rules.betrayalThreshold ? v.turn.seen : []);

@@ -3,12 +3,14 @@
 //   The card: who you fought, the verdict, "You lied X times. It believed you Y times.",
 //   a strip with one mark per turn, your best lie (on a win), one tip from this fight,
 //   RETRY / MAP and your record for this act.
+//   After three losses in a row, one more button: the same boss with less health (engine/help.js).
 // RETRY is the main button and has focus, so Enter (or Space) fights again at once:
 // curtains (0.38s) and straight into the first guess, no intro. M or Esc goes to the map.
 
 import { createTheatre } from '../render/theatre.js';
 import { drawMask, drawMaskHalf, crackFor } from '../render/mask.js';
 import { directionLabel } from '../engine/directions.js';
+import { HELP, lostInRow, needsHelp } from '../engine/help.js';
 import { paletteFor, maskColors, applyLevelColors, theme } from '../theme.js';
 import { fightTip, MARKS, markWord, stripSummary, times } from './coach.js';
 
@@ -19,7 +21,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (t) => 1 - (1 - t) * (1 - t);
 
 // The words on the poster (kept apart from the DOM so they're easy to read and test).
-export function posterText({ level, won, stats, record, history = [] }) {
+export function posterText({ level, won, stats, record, history = [], helped = false }) {
   const th = level.rules.betrayalThreshold;
   const best = won && stats.bestLie && stats.bestLie.confidence >= th ? stats.bestLie : null;
   const it = level.twins ? 'THEY' : 'IT';
@@ -29,7 +31,7 @@ export function posterText({ level, won, stats, record, history = [] }) {
     title: `${verb} YOU`,
     titleTop: verb, // stacked over a giant YOU
     titleBig: 'YOU',
-    verdict: won ? 'You win.' : 'You lose.',
+    verdict: won ? (helped ? 'You win, with help.' : 'You win.') : 'You lose.',
     lies: level.twins
       ? stats.splits
         ? `You split them ${times(stats.splits)}. They ${stats.believed ? `crashed ${times(stats.believed)}` : 'never crashed'}.`
@@ -51,7 +53,17 @@ export function posterText({ level, won, stats, record, history = [] }) {
     strip: history.map((h) => h.outcome),
     stripLabel: history.length ? stripSummary(history, level) : '',
     record: record ? `Won ${record.wins} of ${record.plays}` : '',
+    retry: won && helped ? 'FULL BOSS' : 'RETRY', // you beat the weaker one: next is the real one
+    offer: won ? null : offerText(record, helped),
   };
+}
+
+// The other boss: the weaker one after three losses in a row, or back to the full one.
+function offerText(record, helped) {
+  const health = `${Math.round(HELP.health * 100)}% health`;
+  if (helped) return { line: `The boss started at ${health}.`, button: 'FULL BOSS', helped: false };
+  if (!needsHelp(record)) return null;
+  return { line: `${lostInRow(record)} losses in a row. Start the boss at ${health}?`, button: 'WEAKER BOSS', helped: true };
 }
 
 // Act IX: every lie that lands, and every fake you walk into, makes a mask fall.
@@ -81,10 +93,10 @@ function bestLine({ guess, move, when, at, second }) {
   return `sure you'd go ${g}, ${when.toUpperCase()}. You went ${did}.`;
 }
 
-export function createResultScreen(app, { level, won, stats, record, history = [], memory = null, lies = null }) {
+export function createResultScreen(app, { level, won, stats, record, history = [], memory = null, lies = null, helped = false }) {
   const P = paletteFor(level);
   const theatre = createTheatre(P, { reducedMotion: app.reducedMotion });
-  const t = posterText({ level, won, stats, record, history });
+  const t = posterText({ level, won, stats, record, history, helped });
   const kinds = Object.keys(MARKS).filter((o) => t.strip.includes(o));
 
   const el = document.createElement('section');
@@ -111,23 +123,26 @@ export function createResultScreen(app, { level, won, stats, record, history = [
     ${t.best ? `<p class="poster-best"><span class="poster-label">${t.best.label}</span><span class="poster-big">${t.best.big}</span><span class="poster-line">${t.best.line}</span></p>` : ''}
     <p class="poster-tip"><strong>Tip:</strong> ${t.tip}</p>
     <div class="poster-actions">
-      <button class="btn btn-primary" type="button" data-go="retry">RETRY <kbd>Enter</kbd></button>
+      <button class="btn btn-primary" type="button" data-go="retry">${t.retry}${t.retry === 'RETRY' ? ' <kbd>Enter</kbd>' : ''}</button>
       <button class="btn btn-secondary" type="button" data-go="map">MAP</button>
       ${t.record ? `<p class="poster-record">${t.record}</p>` : ''}
     </div>
+    ${t.offer ? `<div class="poster-offer"><p>${t.offer.line}</p><button class="btn btn-secondary" type="button" data-go="offer">${t.offer.button}</button></div>` : ''}
     </div>`;
 
-  const retry = () => {
+  const fight = (weaker) => {
     app.audio.unlock();
     app.audio.play('click');
-    app.go('fight', { level, retry: true });
+    app.go('fight', { level, retry: true, helped: weaker });
   };
+  const retry = () => fight(helped && !won);
   const toMap = () => {
     app.audio.play('click');
     app.go('map', { focus: level.id });
   };
   el.querySelector('[data-go="retry"]').addEventListener('click', retry);
   el.querySelector('[data-go="map"]').addEventListener('click', toMap);
+  el.querySelector('[data-go="offer"]')?.addEventListener('click', () => fight(t.offer.helped));
   const onKey = (e) => {
     if (e.code === 'Escape' || e.code === 'KeyM') {
       e.preventDefault();
@@ -160,16 +175,22 @@ export function createResultScreen(app, { level, won, stats, record, history = [
   // middle and the mask peeks over its top edge. (#ui centres the card; a top margin of
   // 2x moves it down by x.)
   const PEEK = 90;
+  const TILT = 3; // the card hangs a little crooked: its high corner is this much higher
   function fit() {
     el.style.marginTop = '';
     const L = layout();
-    if ((theatre.innerWidth(L) - el.offsetWidth) / 2 - theme.space.m >= 150) return; // room beside it
     const drape = Math.max(44, L.h * theme.stage.valance);
     const centred = (L.h - el.offsetHeight) / 2;
+    if ((theatre.innerWidth(L) - el.offsetWidth) / 2 - theme.space.m >= 150) {
+      // room beside it: it stays in the middle, or just under the top curtain if it's very tall
+      const down = drape + TILT - centred;
+      if (down > 0) el.style.marginTop = `${Math.round(2 * down)}px`;
+      return;
+    }
     const room = L.h - el.offsetHeight - drape - theme.space.m;
-    const shift = drape + Math.min(PEEK, room) - centred;
+    const shift = drape + Math.max(TILT, Math.min(PEEK, room)) - centred;
     // (a very tall card also slides down if it would cover the top curtain)
-    if ((room > 40 || centred < drape) && shift > 0) el.style.marginTop = `${Math.round(2 * shift)}px`;
+    if ((room > 40 || centred < drape + TILT) && shift > 0) el.style.marginTop = `${Math.round(2 * shift)}px`;
   }
   fit();
   document.fonts?.ready.then(fit);

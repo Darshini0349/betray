@@ -1,5 +1,7 @@
 // Progress saved in localStorage. If storage is blocked (private mode), it just isn't remembered.
 
+import { lostInRow } from '../engine/help.js';
+
 const KEY = 'betray.save.v1';
 
 // Settings live here too, so they're remembered: volume 0..1, shake on/off, slower timer.
@@ -55,8 +57,11 @@ export function createSave(storage = typeof window === 'undefined' ? null : safe
     isUnlocked(id) {
       return id === 1 || Boolean(data.levels[id - 1]?.wins);
     },
-    recordFight(id, { won, stats }) {
+    // helped: it was the weaker boss (see engine/help.js). A win still opens the next act.
+    recordFight(id, { won, stats, helped = false }) {
       const r = { ...this.levelRecord(id) };
+      r.lostInRow = won ? 0 : lostInRow(r) + 1;
+      if (won && helped) r.helpedWins = (r.helpedWins ?? 0) + 1;
       r.plays += 1;
       if (won) r.wins += 1;
       r.bestLie = Math.max(r.bestLie, stats.bestLie?.confidence ?? 0);

@@ -1,6 +1,6 @@
 // One fight: HP, turns, stats. Turn logic only, no drawing and no real-time clock.
 //
-//   const fight = createFight(level, { seed });
+//   const fight = createFight(level, { seed, helped }); // helped: the boss starts weaker (see help.js)
 //   const turn = fight.startTurn();    // { guess, confidence, probs, timeLimit, turn, doubting, fake, seen, closed, when, second, part, role, ... }
 //   const result = fight.resolve(move); // move = 'left' | 'right' | 'up' | 'down' | null (too slow)
 //   fight.resolve(move, at);            // Act VII only: at = 'early' | 'late', when you moved
@@ -8,8 +8,9 @@
 
 import { createRng, randomSeed } from './rng.js';
 import { resolveTurn, strikeTurn, timeLimitFor } from './rules.js';
+import { weakerHealth } from './help.js';
 
-export function createFight(level, { seed = randomSeed() } = {}) {
+export function createFight(level, { seed = randomSeed(), helped = false } = {}) {
   const rng = createRng(seed);
   const brain = level.brain(level.brainParams, rng);
 
@@ -22,7 +23,7 @@ export function createFight(level, { seed = randomSeed() } = {}) {
     state = {
       turn: 0,
       playerHp: level.hp.player,
-      bossHp: level.hp.boss,
+      bossHp: helped ? weakerHealth(level) : level.hp.boss,
       over: false,
       winner: null, // 'player' | 'boss'
       // One entry per turn, for the result poster: { turn, outcome, confidence, guess, move, doubting, fake, watch, when, at, second, by, part, role, goes, lying }

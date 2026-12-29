@@ -6,6 +6,8 @@
 // mask goes on. Act X: the same when the claw changes hands. When it's yours, your key says where you
 // strike, and the figure on the floor runs where turn.goes says.
 //
+// `helped` is the weaker boss from the poster (engine/help.js): its bar starts at 65%.
+//
 // A retry skips the intro: 'ready' just waits for the curtains to open, then the first guess shows.
 //
 // Act VII: the dodge clock has two halves. A move in the windup or the first half is early, after
@@ -23,8 +25,8 @@ import { theme, paletteFor } from '../theme.js';
 import { openPauseMenu } from './pauseMenu.js';
 import { createTutorial } from './tutorial.js';
 
-export function createFightScreen(app, { level, retry = false }) {
-  const fight = createFight(level);
+export function createFightScreen(app, { level, retry = false, helped = false }) {
+  const fight = createFight(level, { helped });
   const fx = createEffects({ reducedMotion: app.reducedMotion, shakeOn: () => app.save.data.shake });
   const P = paletteFor(level);
   const T = { ...theme.timing, ...(level.presentation ?? {}) };
@@ -96,7 +98,7 @@ export function createFightScreen(app, { level, retry = false }) {
       },
       onRestart() {
         menu = null;
-        app.go('fight', { level, retry: true });
+        app.go('fight', { level, retry: true, helped });
       },
       onMap() {
         menu = null;
@@ -257,10 +259,10 @@ export function createFightScreen(app, { level, retry = false }) {
     const s = fight.state;
     const won = s.winner === 'player';
     if (!tutorial.owed) app.save.markTutorialDone(level.id); // a hint you can't miss is still to come
-    const record = app.save.recordFight(level.id, { won, stats: s.stats });
+    const record = app.save.recordFight(level.id, { won, stats: s.stats, helped });
     // the poster redraws the mask as the fight left it: its tallies, lie marks and cracks
     // (Act X ends with a short last scene, then the poster)
-    app.go(won && level.ending ? 'ending' : 'result', { level, won, stats: s.stats, record, turns: s.turn, history: s.history, memory: fight.memory(), lies: fight.lies() });
+    app.go(won && level.ending ? 'ending' : 'result', { level, won, helped, stats: s.stats, record, turns: s.turn, history: s.history, memory: fight.memory(), lies: fight.lies() });
   }
 
   function model() {
