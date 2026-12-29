@@ -1,0 +1,73 @@
+// Progress saved in localStorage. If storage is blocked (private mode), it just isn't remembered.
+
+const KEY = 'betray.save.v1';
+
+// Settings live here too, so they're remembered: volume 0..1, shake on/off, slower timer.
+// tutorialDone is Level 1's hints (older saves have it); `tutorials` holds the other levels'.
+const fresh = () => ({ tutorialDone: false, tutorials: {}, muted: false, volume: 0.8, shake: true, slowTimer: false, levels: {} });
+
+function safeStorage() {
+  try {
+    const s = window.localStorage;
+    s.setItem('__betray_test', '1');
+    s.removeItem('__betray_test');
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+export function createSave(storage = typeof window === 'undefined' ? null : safeStorage()) {
+  let data = fresh();
+  try {
+    const raw = storage?.getItem(KEY);
+    if (raw) data = { ...fresh(), ...JSON.parse(raw) };
+  } catch {
+    data = fresh();
+  }
+
+  function write() {
+    try {
+      storage?.setItem(KEY, JSON.stringify(data));
+    } catch {
+      /* storage full or blocked: keep playing */
+    }
+  }
+
+  return {
+    get data() {
+      return data;
+    },
+    set(patch) {
+      data = { ...data, ...patch };
+      write();
+    },
+    tutorialDone(id) {
+      return id === 1 ? Boolean(data.tutorialDone) : Boolean(data.tutorials?.[id]);
+    },
+    markTutorialDone(id) {
+      if (this.tutorialDone(id)) return;
+      this.set(id === 1 ? { tutorialDone: true } : { tutorials: { ...data.tutorials, [id]: true } });
+    },
+    levelRecord(id) {
+      return data.levels[id] ?? { plays: 0, wins: 0, bestLie: 0, mostBelieved: 0 };
+    },
+    isUnlocked(id) {
+      return id === 1 || Boolean(data.levels[id - 1]?.wins);
+    },
+    recordFight(id, { won, stats }) {
+      const r = { ...this.levelRecord(id) };
+      r.plays += 1;
+      if (won) r.wins += 1;
+      r.bestLie = Math.max(r.bestLie, stats.bestLie?.confidence ?? 0);
+      r.mostBelieved = Math.max(r.mostBelieved, stats.believed);
+      data = { ...data, levels: { ...data.levels, [id]: r } };
+      write();
+      return r;
+    },
+    reset() {
+      data = fresh();
+      write();
+    },
+  };
+}

@@ -1,0 +1,170 @@
+// Title: the mask fills the stage and its eyes follow your pointer. One button: PLAY.
+// Enter or Space also plays. When you stop moving, it narrows its eyes and keeps watching.
+
+import { createTheatre } from '../render/theatre.js';
+import { drawMask } from '../render/mask.js';
+import { drawTitleCard } from '../render/hud.js';
+import { theme, paletteFor } from '../theme.js';
+import { getLevel } from '../levels/index.js';
+import { openSettings } from './settings.js';
+
+const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
+const smooth = (cur, target, dt, speed) => cur + (target - cur) * (1 - Math.exp(-dt * speed));
+
+// Stacked top to bottom: mask, title, kicker, PLAY. The mask shrinks if the screen is short
+// (a phone held sideways) so the button always fits.
+export function titleLayout(w, h) {
+  const tall = h > w * 1.15;
+  const titleSize = tall ? Math.min(w * 0.17, 72) : clamp(h * 0.1, 40, 104);
+  const t1 = titleSize * 0.45; // mask bottom -> title centre
+  const t2 = titleSize * 0.88; // title -> kicker
+  const t3 = Math.max(52, h * 0.075); // kicker -> PLAY centre
+  const t4 = 30 + 16; // half the button + a margin
+  const top = tall ? Math.min(48, h * 0.065) : Math.max(44, h * 0.065);
+  const room = h - top - (t1 + t2 + t3 + t4);
+  const r = Math.max(30, Math.min(tall ? Math.min(h * 0.27, w * 0.5) : Math.min(h * 0.3, w * 0.3), room / 2));
+  const preferred = tall ? h * 0.33 : h * 0.37; // where it sits when there's room
+  const cy = Math.max(top + r, Math.min(preferred, h - (t1 + t2 + t3 + t4) - r));
+  const titleY = cy + r + t1;
+  const kickerY = titleY + t2;
+  const playY = kickerY + t3;
+  const step = tall ? 56 : 64;
+  const floorY = kickerY + 26;
+  return {
+    w,
+    h,
+    tall,
+    mask: { cx: w / 2, cy, r },
+    arena: { cx: w / 2, cy: floorY + step * 1.55, step },
+    beamHalf: r * 1.5,
+    title: { y: titleY, size: titleSize, kicker: tall ? 12 : 14 },
+    play: { y: playY },
+  };
+}
+
+export function createTitleScreen(app) {
+  const P = paletteFor(getLevel(1));
+  const F = theme.font;
+  const theatre = createTheatre(P, { reducedMotion: app.reducedMotion });
+
+  const el = document.createElement('div');
+  el.className = 'title-ui';
+  el.innerHTML = '<h1 class="sr-only">BETRAY</h1><button class="btn btn-play" type="button">PLAY</button>';
+  const play = el.querySelector('button');
+  app.ui.appendChild(el);
+  const gear = document.createElement('button');
+  gear.type = 'button';
+  gear.className = 'btn-ghost corner-btn';
+  gear.textContent = 'SETTINGS';
+  gear.addEventListener('click', () => {
+    app.audio.play('click');
+    openSettings(app);
+  });
+  app.ui.appendChild(gear);
+  play.focus({ preventScroll: true });
+
+  const pose = { gazeX: 0, gazeY: 0, squint: 0.2, smirk: 0 };
+  const pointer = { x: null, y: null, still: 9 };
+  let tempted = false; // pointer over / focus on PLAY
+  let time = 0;
+
+  const go = () => {
+    app.audio.play('click');
+    app.go('map');
+  };
+  play.addEventListener('click', go);
+  for (const [ev, v] of [
+    ['pointerenter', true],
+    ['pointerleave', false],
+    ['focus', true],
+    ['blur', false],
+  ]) {
+    play.addEventListener(ev, () => (tempted = v));
+  }
+  const onMove = (e) => {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.still = 0;
+  };
+  const onKey = (e) => {
+    if (e.target instanceof Element && e.target.closest('button, input')) return; // a focused button handles its own keys
+    if (e.code === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      go();
+    }
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerdown', onMove);
+  window.addEventListener('keydown', onKey);
+
+  const layout = () => titleLayout(app.stage.width, app.stage.height);
+  let placed = '';
+  function place(L) {
+    const key = `${L.w}x${L.h}`;
+    if (key === placed) return;
+    placed = key;
+    el.style.top = `${L.play.y}px`;
+  }
+
+  return {
+    update(dt) {
+      time += dt;
+      pointer.still += dt;
+      theatre.update(dt);
+      const L = layout();
+      const m = L.mask;
+      let gx = 0;
+      let gy = 0;
+      if (pointer.x !== null && pointer.still < 4) {
+        gx = clamp((pointer.x - m.cx) / (L.w * 0.3));
+        gy = clamp((pointer.y - m.cy) / (L.h * 0.3));
+      } else if (!app.reducedMotion()) {
+        gx = Math.sin(time * 0.5) * 0.55; // nobody there: it looks around the room
+        gy = Math.sin(time * 0.37) * 0.25;
+      }
+      pose.gazeX = smooth(pose.gazeX, gx, dt, 10);
+      pose.gazeY = smooth(pose.gazeY, gy, dt, 10);
+      const watching = pointer.x !== null && pointer.still > 1.5;
+      pose.squint = smooth(pose.squint, tempted ? 0.75 : watching ? 0.55 : 0.15, dt, 4);
+      pose.smirk = smooth(pose.smirk, tempted ? 1 : 0, dt, 10);
+    },
+    draw(ctx) {
+      const L = layout();
+      place(L);
+      const dpr = app.stage.dpr;
+      theatre.drawBack(ctx, L, dpr);
+      theatre.drawMaskShadow(ctx, L, 1);
+      drawMask(
+        ctx,
+        L.mask,
+        { ...pose, tilt: pose.gazeX * 0.05, nod: pose.gazeY * 0.02, tallies: false },
+        P,
+      );
+      theatre.drawDust(ctx, L, time);
+      theatre.drawFront(ctx, L, dpr);
+      drawTitleCard(
+        ctx,
+        {
+          x: L.w / 2,
+          y: L.title.y,
+          kicker: 'IT LEARNS YOU · LIE TO IT',
+          title: 'BETRAY',
+          size: L.title.size,
+          kickerSize: L.title.kicker,
+          color: P.bone,
+          maxWidth: theatre.innerWidth(L) - 32,
+        },
+        P,
+        F,
+      );
+    },
+    debug: () => ({ pose: { ...pose } }),
+    exit() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onMove);
+      window.removeEventListener('keydown', onKey);
+      el.remove();
+      gear.remove();
+    },
+  };
+}

@@ -1,0 +1,7 @@
+node_modules
+dist
+*.log
+.claude/settings.local.json
+
+# check pictures: hundreds of MB, made by the dev tools, kept on this computer only
+docs/screens/
