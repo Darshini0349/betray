@@ -1,14 +1,15 @@
 # What's next for BETRAY
 
-Status on 2026-12-29: **a plan only. Nothing here is started.** Waiting for the user's OK.
+Status on 2026-12-29: **step 1 is done.** Step 2 is next: the user plays. Steps 3 and 4 wait for the user's OK.
 
 All ten acts are built. The game doesn't need an Act XI. It needs to be safe, fair and online.
 
-## 1. A safe copy
+## 1. A safe copy (done)
 
-- Today the game has no history: a bad change can't be undone.
-- BETRAY gets **its own** git project, inside its own folder. It stays on this computer until step 4.
-- 352 MB of the 353 MB are check pictures (`docs/screens/`). They stay out of it. The game itself is about 1 MB.
+- BETRAY has its own git project now, on the branch `main`. It has no online copy.
+- Checked: a fresh copy made from it installs, passes all 388 tests and builds.
+- 352 MB of the 353 MB are check pictures (`docs/screens/`). They are left out, so git does **not** protect them.
+  The game itself is about 1 MB.
 
 ## 2. The user plays
 
