@@ -1,0 +1,483 @@
+// Plays one act: the note -> the game -> won (the story goes on) or lost (one key, and you try again).
+// The rules live in claw.js, chase.js and mirror.js, the stages in the ...View.js files.
+
+import { fightLayout } from '../render/layout.js';
+import { createEffects } from '../render/effects.js';
+import { drawTitleCard } from '../render/hud.js';
+import { introLayout } from '../render/layout.js';
+import { theme, paletteFor, applyLevelColors } from '../theme.js';
+import { touchFirst } from '../input/input.js';
+import { openPauseMenu } from '../ui/pauseMenu.js';
+import { createActNote } from '../ui/actNote.js';
+import { getAct, noteFor } from './acts.js';
+import { afterAct, habitsBefore, mayGoSlower, readRun, SLOWER } from './run.js';
+import { drawBanner, drawBars, drawEdges, drawHelp, drawPot } from './showHud.js';
+
+const ROMAN = ['', 'I', 'II', 'III'];
+const BEAT = [0.6, 0.47, 0.37]; // seconds between two drums, per stage of its temper
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+const LATE = 0.18; // Act III: let go of one arrow over the wrong mirror, and you have this long to press the next
+
+export function createShowScreen(app, { act: id = 1, retry = false, slower = false }) {
+  const act = getAct(id);
+  const run = readRun(app.save.data);
+  const touch = touchFirst(innerHeight > innerWidth * 1.15);
+  const P = { ...paletteFor(act) };
+  const slow = (app.save.data.slowTimer ? theme.timing.slowTimer : 1) * (slower ? SLOWER : 1);
+  const habits = habitsBefore(run, id);
+  const game = act.start({ slow, habits });
+  const s = game.state;
+  const fx = createEffects({ reducedMotion: app.reducedMotion, shakeOn: () => app.save.data.shake });
+  const view = act.view(P, { reducedMotion: app.reducedMotion, act, habits });
+  const lesson = !run.taught[id];
+
+  let phase = retry ? 'ready' : 'intro';
+  let phaseTime = 0;
+  let paused = false;
+  let menu = null;
+  let freeze = 0; // hit-stop
+  let banner = null;
+  let help = null;
+  let tempo = 1; // slow motion for the last blow
+  let slowFor = 0;
+  let beatIn = 0;
+  let off = false;
+  let heart = 0;
+  let pulse = 0; // the pot jumps when it grows
+  let card = null;
+  let why = null; // what hit you last
+  let saved = false;
+  const shown = { you: 100, boss: 100 };
+
+  const layout = () => fightLayout(app.stage.width, app.stage.height);
+  const said = document.createElement('p');
+  said.className = 'sr-only';
+  said.setAttribute('role', 'status');
+  app.ui.appendChild(said);
+  const say = (text) => {
+    if (said.textContent !== text) said.textContent = text;
+  };
+
+  let note = retry ? null : createActNote(app, { ...act, note: noteFor(act, touch) }, layout);
+
+  const corner = document.createElement('button');
+  corner.type = 'button';
+  corner.className = 'corner-btn pause-btn';
+  corner.setAttribute('aria-label', 'Pause (Esc)');
+  corner.innerHTML = '<span class="pause-icon" aria-hidden="true"></span>';
+  corner.addEventListener('click', () => pause());
+  app.ui.appendChild(corner);
+
+  function pause() {
+    if (paused || phase === 'over' || app.changing) return;
+    paused = true;
+    dropAim();
+    app.audio.play('click');
+    menu = openPauseMenu(app, {
+      level: act,
+      mapLabel: 'TITLE',
+      help: act.help(touch),
+      onResume() {
+        paused = false;
+        menu = null;
+        freeze = Math.max(freeze, theme.timing.resumeHold);
+        document.activeElement?.blur?.();
+      },
+      onRestart() {
+        menu = null;
+        app.go('act', { act: id, retry: true, slower });
+      },
+      onMap() {
+        menu = null;
+        app.go('title');
+      },
+    });
+  }
+
+  // --- what the player does -------------------------------------------------------
+  const playing = () => phase === 'play' && !paused && !banner && !app.changing;
+
+  function begin() {
+    if (phase !== 'intro' || phaseTime < 0.35 || paused) return;
+    note?.remove();
+    note = null;
+    phase = 'play';
+    phaseTime = 0;
+    freeze = 0.25;
+  }
+
+  let ate = false; // a direction was used this frame, so the same press isn't used twice
+  const offDir = app.input.onDirection((dir) => {
+    ate = true;
+    if (phase === 'intro' || act.holds || !playing()) return;
+    game.press(dir);
+    react();
+  });
+  const offAny = app.input.onAny(() => {
+    app.audio.unlock();
+    if (phase === 'intro') begin();
+    else if (!act.holds && playing() && s.phase === 'inside' && !ate) {
+      game.press(null);
+      react();
+    }
+  });
+  // A finger on the glass is faster than a tap: use it at once for the last moment.
+  const canvas = app.stage.canvas;
+  const onDown = (e) => {
+    if (!playing() || act.holds || e.pointerType === 'mouse') return;
+    if (s.phase === 'inside' || s.phase === 'leap') {
+      ate = true;
+      game.press(s.phase === 'leap' ? 'up' : null);
+      react();
+    }
+  };
+  canvas.addEventListener('pointerdown', onDown);
+
+  // Act III: hold, move, let go.
+  const keys = [];
+  let finger = null;
+  let letGoIn = null;
+  function dropAim() {
+    keys.length = 0;
+    finger = null;
+    letGoIn = null;
+  }
+  function aimAt(m) {
+    if (!m || !playing()) return;
+    letGoIn = null;
+    game.hold(m);
+    react();
+  }
+  function release(now) {
+    if (help?.hold && s.aim !== s.at) return; // the live help just said "now press the other one"
+    if (now || (s.aim === s.at && s.leaping <= 0)) {
+      letGoIn = null;
+      if (playing()) game.letGo();
+      react();
+    } else letGoIn = LATE;
+  }
+  const at = (e) => view.pick?.(e.clientX, e.clientY, layout());
+  const onHoldDown = (e) => {
+    if (!act.holds || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    finger = e.pointerId;
+    aimAt(at(e));
+  };
+  const onHoldMove = (e) => {
+    if (finger === e.pointerId && s.phase === 'hold') {
+      const m = at(e);
+      if (m && m !== s.aim) aimAt(m);
+    }
+  };
+  const onHoldUp = (e) => {
+    if (finger !== e.pointerId) return;
+    finger = null;
+    release(true);
+  };
+  if (act.holds) {
+    canvas.addEventListener('pointerdown', onHoldDown);
+    canvas.addEventListener('pointermove', onHoldMove);
+    canvas.addEventListener('pointerup', onHoldUp);
+    canvas.addEventListener('pointercancel', onHoldUp);
+  }
+
+  const onKey = (e) => {
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      e.preventDefault();
+      pause();
+      return;
+    }
+    if (e.repeat) return;
+    if (phase === 'intro' && e.code !== 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      begin();
+      return;
+    }
+    const dir = KEYS[e.code];
+    if (act.holds && dir && dir !== 'down' && !paused) {
+      if (!keys.includes(dir)) keys.push(dir);
+      aimAt(dir);
+    }
+  };
+  const onKeyUp = (e) => {
+    const i = keys.indexOf(KEYS[e.code]);
+    if (i < 0) return;
+    const last = i === keys.length - 1;
+    keys.splice(i, 1);
+    if (last && s.phase === 'hold') release(false); // letting go of an older arrow means nothing
+  };
+  const onHidden = () => document.hidden && pause();
+  const onBlur = () => pause();
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('keyup', onKeyUp);
+  document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('blur', onBlur);
+
+  // --- what happened --------------------------------------------------------------
+  function announce(title, sub, dur = 1.15) {
+    banner = { title, sub, t: 0, dur };
+    say(`${title}. ${sub ?? ''}`);
+  }
+
+  function react() {
+    for (const e of game.events()) {
+      const L = layout();
+      switch (e.type) {
+        case 'close':
+          freeze = 0.07;
+          pulse = 1;
+          fx.flash(P.light, 0.22, 0.2);
+          app.audio.play('close', { pot: e.pot });
+          break;
+        case 'hurt':
+          why = e.why;
+          freeze = 0.09;
+          fx.shake(0.62);
+          fx.flash(P.blood, 0.4, 0.35);
+          app.audio.play(e.why === 'burst' ? 'glass' : 'swat');
+          app.audio.play('hit');
+          break;
+        case 'wound':
+          freeze = 0.08 + 0.026 * e.pot;
+          fx.shake(0.32 + 0.12 * e.pot);
+          fx.flash(P.light, 0.12 + 0.05 * e.pot, 0.22);
+          app.audio.play('betrayal', { k: e.pot / 5 });
+          if (id === 3) app.audio.play('glass', { k: e.pot / 5 });
+          else app.audio.play('smash', { k: e.pot / 5 });
+          if (lesson && !readRun(app.save.data).taught[id]) app.save.set({ show: { ...readRun(app.save.data), taught: { ...readRun(app.save.data).taught, [id]: true } } });
+          break;
+        case 'angry':
+          announce(act.angry[e.stage - 1]);
+          app.audio.play('angry');
+          break;
+        case 'last':
+          announce(...act.last, 1.9);
+          app.audio.play('angry');
+          break;
+        case 'recover':
+          announce('IT STANDS UP AGAIN');
+          break;
+        case 'inside':
+          app.audio.play('dash');
+          app.audio.play('reach', { dur: s.shut });
+          break;
+        case 'turn':
+          if (id === 2) app.audio.play('whoosh');
+          else app.audio.play('windup', { confidence: e.sure });
+          break;
+        case 'chimney':
+          app.audio.play('windup', { confidence: e.sure });
+          break;
+        case 'early':
+          app.audio.play('dash');
+          break;
+        case 'swap':
+        case 'aim':
+          app.audio.play('dash', { its: true });
+          break;
+        case 'leap':
+          app.audio.play(id === 2 ? 'angry' : 'leapt');
+          break;
+        case 'hold':
+          app.audio.play('grow', { pot: 1 });
+          break;
+        case 'grow':
+          pulse = 1;
+          app.audio.play('grow', { pot: e.pot });
+          break;
+        case 'warn':
+          app.audio.play('crackle');
+          break;
+        case 'weak':
+          app.audio.play('knock');
+          break;
+        case 'shard':
+          app.audio.play('clack');
+          break;
+        case 'safe':
+          app.audio.play('step');
+          break;
+        case 'final':
+          tempo = app.reducedMotion() ? 1 : 0.22;
+          slowFor = 0.5;
+          freeze = 0.16;
+          fx.shake(1);
+          fx.flash(P.light, 0.85, 0.5);
+          app.audio.play('betrayal', { k: 1 });
+          app.audio.play('glass', { k: 1 });
+          break;
+        case 'won':
+          end(2.1);
+          app.audio.play('win');
+          break;
+        case 'lost':
+          end(1.05);
+          app.audio.play('lose');
+          break;
+      }
+      view.on(e, s, L, fx);
+    }
+  }
+
+  let endIn = 0;
+  function end(dur) {
+    phase = 'end';
+    phaseTime = 0;
+    endIn = dur;
+    if (saved) return;
+    saved = true;
+    app.save.set({ show: afterAct(readRun(app.save.data), id, s) });
+  }
+
+  function finish() {
+    phase = 'over';
+    if (s.won) app.go('story', { after: id });
+    else openLostCard();
+  }
+
+  // Lost: one key and you're back in it.
+  function openLostCard() {
+    const now = readRun(app.save.data);
+    const again = (opts) => {
+      app.audio.play('click');
+      app.go('act', { act: id, retry: true, slower, ...opts });
+    };
+    const near = s.last ? 'One blow away!' : s.boss <= 34 ? `So close: it had ${Math.max(1, Math.round(s.boss))}% left.` : s.boss >= 100 ? 'You didn’t hurt it yet.' : `It had ${Math.round(s.boss)}% left.`;
+    card = document.createElement('section');
+    card.className = 'poster lost-card';
+    card.innerHTML = `
+      <h2 class="poster-title"><span class="poster-title-top">IT READ YOU</span></h2>
+      <p class="poster-verdict">${near}</p>
+      <hr class="poster-rule">
+      <p class="poster-line">${act.lost[why] ?? 'Teach it a habit first. Then break it.'}</p>
+      <div class="poster-actions">
+        <button class="btn btn-primary" type="button" data-go="again">TRY AGAIN</button>
+        <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
+      </div>
+      ${mayGoSlower(now, id) && !slower ? '<div class="poster-offer"><p>Too fast? Play it a little slower.</p><button class="btn btn-secondary" type="button" data-go="slower">SLOWER</button></div>' : ''}`;
+    applyLevelColors(card, act);
+    app.ui.appendChild(card);
+    card.querySelector('[data-go="again"]').addEventListener('click', () => again());
+    card.querySelector('[data-go="slower"]')?.addEventListener('click', () => again({ slower: true }));
+    card.querySelector('[data-go="title"]').addEventListener('click', () => {
+      app.audio.play('click');
+      app.go('title');
+    });
+    card.querySelector('[data-go="again"]').focus({ preventScroll: true });
+    say(`It read you. ${near}`);
+  }
+
+  const model = (gdt) => ({ L: layout(), s, dt: gdt, dpr: app.stage.dpr, fx, phase, phaseTime, help, touch, calm: app.reducedMotion(), slow, playing: phase === 'play' && !banner, time: performance.now() / 1000 });
+
+  return {
+    update(dt) {
+      ate = false;
+      if (paused) return;
+      phaseTime += dt;
+      pulse = Math.max(0, pulse - dt * 3.2);
+      if (letGoIn !== null) {
+        letGoIn -= dt;
+        if (letGoIn <= 0) release(true);
+      }
+      fx.update(freeze > 0 ? dt * 0.35 : dt);
+      for (const k in shown) shown[k] += (s[k] - shown[k]) * Math.min(1, dt * 4);
+
+      // the drum
+      if (phase === 'play' || phase === 'intro') {
+        beatIn -= dt;
+        if (beatIn <= 0) {
+          beatIn += BEAT[s.stage] / 1;
+          off = !off;
+          if (phase === 'play') app.audio.play('beat', { stage: s.stage, off });
+        }
+      }
+      if (phase === 'play' && s.you < 30) {
+        heart -= dt;
+        if (heart <= 0) {
+          heart = 0.55 + s.you / 60;
+          app.audio.play('heartbeat');
+        }
+      }
+
+      if (freeze > 0) {
+        freeze -= dt;
+        return;
+      }
+      if (slowFor > 0) {
+        slowFor -= dt * tempo;
+        if (slowFor <= 0) tempo = 1;
+      }
+      let gdt = 0;
+      if (phase === 'ready' && phaseTime > theme.timing.curtainOpen + 0.15) {
+        phase = 'play';
+        phaseTime = 0;
+      }
+      if (banner) {
+        banner.t += dt;
+        if (banner.t >= banner.dur) banner = null;
+      } else if (phase === 'play') {
+        help = lesson ? act.teach(s, touch) : null;
+        if (help) say(help.text);
+        if (!help?.hold) {
+          gdt = dt;
+          game.update(dt);
+          react();
+        }
+      } else help = null;
+      view.update(dt * tempo, model(gdt));
+      if (phase === 'end' && !banner && phaseTime >= endIn) finish();
+    },
+
+    draw(ctx) {
+      const m = model(0);
+      const { L } = m;
+      ctx.save();
+      ctx.translate(fx.offset.x, fx.offset.y);
+      view.draw(ctx, m);
+      fx.drawWorld(ctx, L.w);
+      ctx.restore();
+      drawEdges(ctx, L, P.night, 0.25 + 0.16 * s.stage);
+      if (s.you < 45) drawEdges(ctx, L, P.pulse, (1 - s.you / 45) * 0.85);
+      fx.drawScreen(ctx, L.w, L.h);
+      if (phase === 'intro') {
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.fillRect(0, 0, L.w, L.h);
+        const I = introLayout(L);
+        drawTitleCard(ctx, { x: L.w / 2, y: L.hint.y, kicker: `ACT ${ROMAN[id]}`, title: act.name.toUpperCase(), size: I.title, kickerSize: I.kicker, color: P.bone, maxWidth: L.w * 0.8 }, P, theme.font);
+        ctx.font = `600 ${Math.round(L.hint.size)}px ${theme.font.body}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = alphaPulse(P, phaseTime, m.calm);
+        ctx.fillText(touch ? 'Tap to begin' : 'Press any key', L.w / 2, I.prompt);
+        return;
+      }
+      if (phase === 'over') return;
+      drawBars(ctx, L, s, shown, P, 1 + 0.25 * Math.max(0, s.you < 30 ? Math.sin(m.time * 9) : 0));
+      if (!s.over && !s.last) drawPot(ctx, L, s.pot, m.calm ? 0 : pulse, P);
+      if (help && !banner) drawHelp(ctx, L, help.text, help.hold, P, view.helpY?.(L) ?? L.hint.y);
+      drawBanner(ctx, L, banner, P);
+    },
+
+    debug: () => ({ act: id, phase, state: s, banner, help, paused, freeze, game, slow }),
+    pause,
+    tapOrigin: () => view.tapOrigin?.(layout()) ?? { x: layout().arena.cx, y: layout().arena.cy, deadZone: 1 },
+    exit() {
+      offDir();
+      offAny();
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerdown', onHoldDown);
+      canvas.removeEventListener('pointermove', onHoldMove);
+      canvas.removeEventListener('pointerup', onHoldUp);
+      canvas.removeEventListener('pointercancel', onHoldUp);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('blur', onBlur);
+      menu?.close();
+      note?.remove();
+      card?.remove();
+      corner.remove();
+      said.remove();
+    },
+  };
+}
+
+const alphaPulse = (P, t, calm) => `rgba(239,229,207,${calm ? 1 : 0.65 + 0.35 * Math.sin(t * 4)})`;

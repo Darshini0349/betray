@@ -1,13 +1,19 @@
 // Title: the mask fills the stage and its eyes follow your pointer. One button: PLAY.
-// Enter or Space also plays. When you stop moving, it narrows its eyes and keeps watching.
+// Enter or Space also plays. Under it: INVITE FRIENDS. After Act I, PLAY shows the three acts first.
+// When you stop moving, it narrows its eyes and keeps watching.
 
 import { createTheatre } from '../render/theatre.js';
 import { drawMask } from '../render/mask.js';
 import { drawTitleCard } from '../render/hud.js';
 import { theme, paletteFor } from '../theme.js';
-import { getLevel } from '../levels/index.js';
+import { getAct } from '../show/acts.js';
+import { openActs } from '../show/actsCard.js';
+import { createInviteButton } from '../show/invite.js';
+import { readRun } from '../show/run.js';
 import { openSettings } from './settings.js';
 import { createInstallButton } from './install.js';
+import { createAccountButton } from '../account/accountCard.js';
+import { openLogin } from '../account/loginCard.js';
 
 const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
 const smooth = (cur, target, dt, speed) => cur + (target - cur) * (1 - Math.exp(-dt * speed));
@@ -20,7 +26,7 @@ export function titleLayout(w, h) {
   const t1 = titleSize * 0.45; // mask bottom -> title centre
   const t2 = titleSize * 0.88; // title -> kicker
   const t3 = Math.max(52, h * 0.075); // kicker -> PLAY centre
-  const t4 = 30 + 16; // half the button + a margin
+  const t4 = 30 + 64; // half the button + INVITE FRIENDS
   const top = tall ? Math.min(48, h * 0.065) : Math.max(44, h * 0.065);
   const room = h - top - (t1 + t2 + t3 + t4);
   const r = Math.max(30, Math.min(tall ? Math.min(h * 0.27, w * 0.5) : Math.min(h * 0.3, w * 0.3), room / 2));
@@ -43,8 +49,9 @@ export function titleLayout(w, h) {
   };
 }
 
-export function createTitleScreen(app) {
-  const P = paletteFor(getLevel(1));
+// login: the act that waits for a login (app.go sends the player here first)
+export function createTitleScreen(app, { login = 0 } = {}) {
+  const P = paletteFor(getAct(1));
   const F = theme.font;
   const theatre = createTheatre(P, { reducedMotion: app.reducedMotion });
 
@@ -53,16 +60,21 @@ export function createTitleScreen(app) {
   el.innerHTML = '<h1 class="sr-only">BETRAY</h1><button class="btn btn-play" type="button">PLAY</button>';
   const play = el.querySelector('button');
   app.ui.appendChild(el);
+  const corner = document.createElement('div');
+  corner.className = 'corner-row';
   const gear = document.createElement('button');
   gear.type = 'button';
-  gear.className = 'btn-ghost corner-btn';
+  gear.className = 'btn-ghost';
   gear.textContent = 'SETTINGS';
   gear.addEventListener('click', () => {
     app.audio.play('click');
     openSettings(app);
   });
-  app.ui.appendChild(gear);
+  corner.appendChild(gear);
+  app.ui.appendChild(corner);
+  const accountBtn = createAccountButton(app, corner);
   const install = createInstallButton(app);
+  const invite = createInviteButton(app);
   play.focus({ preventScroll: true });
 
   const pose = { gazeX: 0, gazeY: 0, squint: 0.2, smirk: 0 };
@@ -72,9 +84,15 @@ export function createTitleScreen(app) {
 
   const go = () => {
     app.audio.play('click');
-    app.go('map');
+    if (card) return;
+    if (readRun(app.save.data).act === 1) app.go('act', { act: 1 });
+    else card = openActs(app, { onClose: () => (card = null) });
   };
+  let card = null;
   play.addEventListener('click', go);
+  if (login) {
+    card = openLogin(app, { act: login, onDone: () => app.go('act', { act: login }), onClose: () => (card = null) });
+  }
   for (const [ev, v] of [
     ['pointerenter', true],
     ['pointerleave', false],
@@ -106,6 +124,7 @@ export function createTitleScreen(app) {
     if (key === placed) return;
     placed = key;
     el.style.top = `${L.play.y}px`;
+    invite.el.style.top = `${L.play.y + 44}px`;
   }
 
   return {
@@ -166,8 +185,11 @@ export function createTitleScreen(app) {
       window.removeEventListener('pointerdown', onMove);
       window.removeEventListener('keydown', onKey);
       el.remove();
-      gear.remove();
+      corner.remove();
+      accountBtn.remove();
       install.remove();
+      invite.remove();
+      card?.close();
     },
   };
 }

@@ -30,6 +30,7 @@ function screenshotSaver() {
 export default defineConfig({
   base: './', // relative links, so the build works at any address (GitHub Pages serves it under /betray/)
   plugins: [screenshotSaver(), offline()],
+  build: { rolldownOptions: { input: { index: 'index.html', owner: 'owner.html' } } }, // the game, and the owner's private page
   server: { port: 5530, strictPort: true, host: true },
   preview: { port: 5531, strictPort: true, host: true },
   test: {

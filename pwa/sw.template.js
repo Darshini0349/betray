@@ -38,5 +38,6 @@ async function file(request) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(PAGE)) return;
+  if (new URL(request.url).pathname.endsWith('/owner.html')) return; // the owner's page always comes from the internet
   event.respondWith(request.mode === 'navigate' ? page(request) : file(request));
 });

@@ -1,6 +1,6 @@
 // The pause menu: Resume (focused), Restart, Settings, Map. Esc or P resumes.
 //
-//   openPauseMenu(app, { level, onResume, onRestart, onMap })
+//   openPauseMenu(app, { level, onResume, onRestart, onMap, mapLabel = 'MAP', help })
 
 import { openDialog } from './dialog.js';
 import { openSettings } from './settings.js';
@@ -9,7 +9,7 @@ import { applyLevelColors } from '../theme.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-export function openPauseMenu(app, { level, onResume, onRestart, onMap }) {
+export function openPauseMenu(app, { level, onResume, onRestart, onMap, mapLabel = 'MAP', help }) {
   let settings = null;
   let choice = 'resume';
   const dlg = openDialog(app.ui, {
@@ -23,9 +23,9 @@ export function openPauseMenu(app, { level, onResume, onRestart, onMap }) {
       <div class="pause-row">
         <button class="btn btn-secondary" type="button" data-go="restart">RESTART</button>
         <button class="btn btn-secondary" type="button" data-go="settings">SETTINGS</button>
-        <button class="btn btn-secondary" type="button" data-go="map">MAP</button>
+        <button class="btn btn-secondary" type="button" data-go="map">${mapLabel}</button>
       </div>
-      <p class="sheet-help">${touchFirst(innerHeight > innerWidth * 1.15) ? 'Swipe anywhere to dodge.' : 'Dodge with the arrow keys or WASD.'}</p>`,
+      <p class="sheet-help">${help ?? (touchFirst(innerHeight > innerWidth * 1.15) ? 'Swipe anywhere to dodge.' : 'Dodge with the arrow keys or WASD.')}</p>`,
     onKey(e, close) {
       if (e.code === 'Escape' || e.code === 'KeyP') {
         e.preventDefault();

@@ -6,6 +6,8 @@
 // Sound names: windup, dash, hit (READ), swat (NOT FOOLED), betrayal, timeout,
 //              heartbeat, scratch, win, lose, click, knock (a closed spot, Act VI),
 //              shed, clack (Act IX: a mask falls, the next one is on)
+// The three acts (src/show): beat (the drum), close (you got away), reach (the claw starts to shut),
+//              smash, angry, leapt, glass, crackle, grow, whoosh, step
 
 export function createAudio({ muted = false, volume = 0.8 } = {}) {
   let ctx = null;
@@ -227,6 +229,61 @@ export function createAudio({ muted = false, volume = 0.8 } = {}) {
     },
     click() {
       tone('triangle', 660, 640, 0.05, 0.06);
+    },
+
+    // --- the three acts ---
+    // the drum under everything: it gets faster and fuller as the boss gets angry
+    beat({ stage = 0, off = false } = {}) {
+      tone('sine', off ? 92 : 74, off ? 58 : 42, 0.16, off ? 0.16 : 0.3, { attack: 0.004 });
+      if (stage > 0) noise(0.03, off ? 0.07 : 0.03, { type: 'highpass', freq: 5200 });
+      if (stage > 1 && !off) tone('sawtooth', 55, 52, 0.22, 0.05, { filter: { type: 'lowpass', freq: 340 } });
+    },
+    // a close call: a bright step, one note higher for every step of the pot
+    close({ pot = 2 } = {}) {
+      const f = 330 * 2 ** ([0, 0, 3, 7, 10, 12][Math.min(5, pot)] / 12);
+      noise(0.12, 0.2, { type: 'bandpass', freq: 900, freqEnd: 4200, Q: 1 });
+      tone('triangle', f, f, 0.34, 0.2, { attack: 0.003 });
+      tone('sine', f * 2, f * 2, 0.26, 0.09, { when: 0.05, attack: 0.003 });
+    },
+    // the claw starts to shut: a rising scrape
+    reach({ dur = 0.8 } = {}) {
+      noise(dur, 0.07, { attack: dur * 0.8, type: 'bandpass', freq: 380, freqEnd: 2100, Q: 2.4 });
+      tone('sawtooth', 58, 116, dur, 0.05, { attack: dur * 0.8, filter: { type: 'lowpass', freq: 500 } });
+    },
+    // it shuts on nothing
+    smash({ k = 0.5 } = {}) {
+      tone('sine', 110, 34, 0.3 + 0.2 * k, 0.4 + 0.25 * k, { attack: 0.003 });
+      noise(0.1, 0.3, { type: 'lowpass', freq: 900 });
+    },
+    angry() {
+      tone('sawtooth', 92, 46, 1, 0.16, { attack: 0.05, filter: { type: 'lowpass', freq: 620 } });
+      tone('sawtooth', 97, 49, 1, 0.13, { attack: 0.05, filter: { type: 'lowpass', freq: 520 } });
+      noise(0.8, 0.12, { attack: 0.1, type: 'bandpass', freq: 300, freqEnd: 1100, Q: 0.8 });
+    },
+    leapt() {
+      noise(0.16, 0.1, { type: 'bandpass', freq: 1300, freqEnd: 3600, Q: 1.6 });
+      tone('sine', 740, 1180, 0.13, 0.05);
+    },
+    glass({ k = 0.5 } = {}) {
+      noise(0.09, 0.42, { type: 'highpass', freq: 2300 });
+      for (let i = 0; i < 9 + 9 * k; i++) {
+        const f = 2100 + Math.random() * 4200;
+        tone('sine', f, f * 0.97, 0.12 + Math.random() * 0.4, 0.045, { when: Math.random() * 0.28 });
+      }
+      tone('sine', 120, 40, 0.3, 0.3);
+    },
+    crackle() {
+      for (let i = 0; i < 6; i++) noise(0.012, 0.22, { when: i * 0.06 + Math.random() * 0.04, type: 'highpass', freq: 3000 });
+    },
+    grow({ pot = 2 } = {}) {
+      const f = 98 * 2 ** (([0, 0, 3, 7, 10, 12][Math.min(5, pot)] ?? 12) / 12);
+      tone('sawtooth', f, f, 0.24, 0.09, { attack: 0.01, filter: { type: 'lowpass', freq: 900 } });
+    },
+    whoosh() {
+      noise(0.2, 0.13, { type: 'bandpass', freq: 500, freqEnd: 2300, Q: 0.9 });
+    },
+    step() {
+      noise(0.03, 0.05, { type: 'lowpass', freq: 700 });
     },
   };
 

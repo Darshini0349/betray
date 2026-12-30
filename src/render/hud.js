@@ -40,8 +40,9 @@ export function meterWords({ shown, threshold, ready = 0.8, doubting = false, wa
 // Twin's guess (Act VIII). passed: that half is over.
 // twins: 'agree' or 'apart' (Act VIII). Apart, READY starts at the 55% notch, but the diamond stays.
 // mine: the claw is yours (Act X): it shows where it runs, so there's no notch and no diamond, only the pin.
+// says: other words under the bar (the three acts in src/show).
 // pin: 0..1, where it thinks you run (Acts III, V; null: no pin), or where you told that lie (Act X). watch: the meter has reached it.
-export function drawMeter(ctx, m, { value, shown, threshold, ready = 0.8, word, dir, doubting = false, flash = 0, pin = null, watch = false, spent = false, when = null, passed = false, twins = null, mine = false }, P, F, { time = 0, calm = false } = {}) {
+export function drawMeter(ctx, m, { value, shown, threshold, ready = 0.8, word, dir, doubting = false, flash = 0, pin = null, watch = false, spent = false, when = null, passed = false, twins = null, mine = false, says: own = null }, P, F, { time = 0, calm = false } = {}) {
   const W = m.width;
   const H = m.height;
   const left = m.x - W / 2;
@@ -50,7 +51,7 @@ export function drawMeter(ctx, m, { value, shown, threshold, ready = 0.8, word, 
   const isReady = mine ? watch : shown >= (twins === 'apart' ? threshold : ready) && !doubting && !spent;
   const gap = Math.max(10, H * 0.9);
   // (54.6% is under the 55% line: never show "55% UNSURE")
-  const pctText = `${sure ? Math.round(shown * 100) : Math.min(Math.round(shown * 100), Math.ceil(threshold * 100) - 1)}%`;
+  const pctText = `${sure ? Math.round(shown * 100) : Math.min(Math.round(shown * 100), Math.ceil(threshold * 100 - 1e-9) - 1)}%`;
   const whenFont = `800 ${Math.round(m.word * 0.58)}px ${F.body}`;
   const wordFont = `700 ${Math.round(m.word)}px ${F.display}`;
   const drawWhen = (x, y) => {
@@ -181,7 +182,7 @@ export function drawMeter(ctx, m, { value, shown, threshold, ready = 0.8, word, 
   ctx.fillStyle = sure && !mine ? P.brass : P.boneShade;
   if (isReady) ctx.fillStyle = flash > 0 ? P.bone : P.brass;
   setSpacing(ctx, '0.14em');
-  const says = meterWords({ shown, threshold, ready, doubting, watch, spent, twins, mine });
+  const says = own ?? meterWords({ shown, threshold, ready, doubting, watch, spent, twins, mine });
   const head = H * 0.32; // the pin's round head
   const pinY = H * theme.fight.pin; // ... and how far under the bar it sits
   // the words sit just under the bar, or just under the pin if there is one

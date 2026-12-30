@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.1",
-    "@fontsource/inter": "^5.3.2"
+    "@fontsource/inter": "^5.3.2",
+    "firebase": "^13.5.1"
   }
 }

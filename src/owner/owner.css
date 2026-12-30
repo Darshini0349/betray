@@ -1,0 +1,129 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bone);
+  font: 400 15px/1.5 var(--font-body);
+}
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+h1 {
+  margin: 0 0 12px;
+  font: 900 34px/1 var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--bg);
+}
+button,
+input {
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  font: 400 16px var(--font-body);
+}
+button {
+  font-weight: 600;
+  cursor: pointer;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.big {
+  display: block;
+  width: min(100%, 340px);
+  margin-top: 12px;
+}
+label {
+  display: block;
+  width: min(100%, 340px);
+  margin-top: 12px;
+  font-weight: 600;
+}
+label input {
+  display: block;
+  width: 100%;
+}
+.said {
+  min-height: 1.5em;
+  font-weight: 600;
+}
+.totals b {
+  margin-left: 16px;
+  font-size: 22px;
+}
+.totals b:first-child {
+  margin-left: 0;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.tools input {
+  flex: 1 1 220px;
+}
+.wide {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 8px 10px 8px 0;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+td:first-child,
+td:nth-child(2) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 120px;
+}
+code {
+  padding: 4px 8px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+/* on a phone every player is a small card */
+@media (max-width: 760px) {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  tr {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ink);
+  }
+  td {
+    display: flex;
+    gap: 12px;
+    padding: 2px 0;
+    white-space: normal;
+    border: 0;
+  }
+  td:empty {
+    display: none;
+  }
+  td::before {
+    content: attr(data-title);
+    flex: 0 0 110px;
+    font-weight: 600;
+  }
+}

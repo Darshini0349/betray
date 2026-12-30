@@ -1,5 +1,5 @@
 // Wires everything together and runs the frame loop.
-// Screens: title -> map -> fight -> result (-> fight again, or the map). Act X won: fight -> ending -> result.
+// Screens: title -> act I -> story -> act II -> story -> act III -> story -> final (src/show).
 // app.go(name, params) closes the curtains, swaps the screen while they're shut, and opens them.
 // A screen is: create(app, params) -> { update(dt), draw(ctx), exit(), tapOrigin?(), debug?() }
 
@@ -7,26 +7,28 @@ import { createStage } from '../render/stage.js';
 import { createInput } from '../input/input.js';
 import { createAudio } from '../audio/audio.js';
 import { createSave } from './save.js';
+import { createAccount } from '../account/account.js';
+import { pickSetup } from '../account/config.js';
 import { createCurtain } from './curtain.js';
 import { createTitleScreen } from './titleScreen.js';
-import { createMapScreen } from './mapScreen.js';
-import { createFightScreen } from './fightScreen.js';
-import { createResultScreen } from './resultScreen.js';
-import { createEndingScreen } from './endingScreen.js';
+import { createShowScreen } from '../show/showScreen.js';
+import { createStoryScreen } from '../show/storyScreen.js';
+import { createFinalScreen } from '../show/finalScreen.js';
 
 const SCREENS = {
   title: createTitleScreen,
-  map: createMapScreen,
-  fight: createFightScreen,
-  result: createResultScreen,
-  ending: createEndingScreen,
+  act: createShowScreen,
+  story: createStoryScreen,
+  final: createFinalScreen,
 };
 
 const MAX_DT = 1 / 20; // after a tab switch, don't jump the game forward
 
 export function createApp({ canvas, uiRoot }) {
   const stage = createStage(canvas);
-  const save = createSave();
+  const setup = pickSetup();
+  const save = createSave(undefined, setup.pretend ? 'betray.pretend.save' : undefined); // pretend players never touch the real save
+  const account = createAccount({ save, setup });
   const audio = createAudio({ muted: save.data.muted, volume: save.data.volume });
   const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reducedMotion = () => Boolean(motionQuery?.matches);
@@ -45,6 +47,7 @@ export function createApp({ canvas, uiRoot }) {
   const app = {
     stage,
     save,
+    account,
     audio,
     curtain,
     ui: uiRoot,
@@ -72,6 +75,11 @@ export function createApp({ canvas, uiRoot }) {
     },
     // { instant: true } skips the curtains (tests and screenshots).
     go(name, params = {}, { instant = false } = {}) {
+      if (name === 'act' && account.mustLogIn(params.act)) {
+        // Act I is free. For the others the title opens with the login card, and goes on from there.
+        params = { login: params.act };
+        name = 'title';
+      }
       if (instant) {
         pending = null;
         curtain.snapOpen();
@@ -104,6 +112,9 @@ export function createApp({ canvas, uiRoot }) {
     screen?.draw(stage.ctx);
   };
 
+  // One frame without drawing: checks that play a whole act this way take a second, not a minute.
+  app.skip = (dt = 1 / 60) => tick(dt);
+
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(MAX_DT, (now - last) / 1000);
@@ -121,6 +132,7 @@ export function createApp({ canvas, uiRoot }) {
     start() {
       swap('title', {});
       curtain.startClosed(); // the curtains open on the title
+      account.start(); // still logged in from last time? (does nothing for everybody else)
       requestAnimationFrame(frame);
     },
   };

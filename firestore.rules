@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// The lock on BETRAY's database. Paste all of it in Firebase: Firestore Database > Rules > Publish.
+//
+//   players/{id}  one page per player. Only that player can read, change or delete it,
+//                 and only the owner can read all of them.
+//   owners/{id}   who the owner is. Nobody can write here from the game: only by hand in Firebase.
+//
+// The attacks to try on it are in tests-rules/.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isMe(id) {
+      return request.auth != null && request.auth.uid == id;
+    }
+    function isOwner() {
+      return request.auth != null && exists(/databases/$(database)/documents/owners/$(request.auth.uid));
+    }
+    function count(n, max) {
+      return n is int && n >= 0 && n <= max;
+    }
+
+    // Email, phone and way must be the ones from the real login: nobody can write another person's.
+    function isTrue(d) {
+      let t = request.auth.token;
+      return d.email == t.get('email', null)
+        && d.phone == t.get('phone_number', null)
+        && d.checked == t.get('email_verified', false)
+        && d.way == t.firebase.sign_in_provider;
+    }
+
+    // Only the fields we know, and only small ones.
+    function isTidy(d) {
+      let fields = ['name', 'email', 'phone', 'checked', 'way', 'joined', 'agreed', 'terms', 'seen',
+        'act', 'best', 'close', 'lies', 'tries', 'run'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && count(d.terms, 1000)
+        && count(d.act, 4) && d.act >= 1
+        && count(d.best, 100) && count(d.close, 999999) && count(d.lies, 999999) && count(d.tries, 999999)
+        && d.run is string && d.run.size() <= 1500
+        && d.seen == request.time;
+    }
+
+    match /players/{id} {
+      allow get: if isMe(id) || isOwner();
+      allow list: if isOwner();
+      allow create: if isMe(id)
+        && isTidy(request.resource.data) && isTrue(request.resource.data)
+        && request.resource.data.joined == request.time
+        && request.resource.data.agreed == request.time;
+      allow update: if isMe(id)
+        && isTidy(request.resource.data) && isTrue(request.resource.data)
+        && request.resource.data.joined == resource.data.joined
+        && request.resource.data.agreed == resource.data.agreed;
+      allow delete: if isMe(id);
+    }
+
+    match /owners/{id} {
+      allow get: if isMe(id);
+    }
+
+    // Everything else stays closed, because no rule opens it.
+  }
+}

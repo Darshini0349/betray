@@ -1,0 +1,159 @@
+// The three acts: their names, colours, words, rules and stage. One boss through all of them.
+//
+// teach(state, touch) -> { text, hold } | null: the live help in your first try at an act.
+//   hold: time stands still until you do it.
+
+import { createClaw, SPOTS } from './claw.js';
+import { createChase, WAYS } from './chase.js';
+import { createMirror, MIRRORS } from './mirror.js';
+import { createClawView } from './clawView.js';
+import { createChaseView } from './chaseView.js';
+import { createMirrorView } from './mirrorView.js';
+import { LINE } from './shared.js';
+
+const CLAW_WAYS = { left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN' };
+const CHASE_WAYS = { left: 'LEFT', right: 'RIGHT', up: 'JUMP' };
+const MIRROR_WAYS = { left: 'LEFT', up: 'MIDDLE', right: 'RIGHT' };
+
+const claw = {
+  id: 1,
+  key: 'claw',
+  name: 'The Claw',
+  ways: CLAW_WAYS,
+  options: SPOTS,
+  theme: {},
+  intro: ['It learns what you always do.', 'So lie to it.'],
+  note: [
+    '{move} to go where the claw waits. Then jump out just before it shuts. Each close call makes your lie stronger.',
+    'When it’s sure of you, go somewhere else. It grabs nothing, and that hurts it.',
+    'If the claw gets you, your lie is weak again.',
+  ],
+  start: ({ slow }) => createClaw({ slow }),
+  view: createClawView,
+  angry: ['IT GETS FASTER', 'IT’S FURIOUS'],
+  last: ['ONE LAST BLOW', 'Go where the claw is not'],
+  lost: {
+    late: 'You stayed too long. Jump when the ring turns gold.',
+    unsure: 'You lied too soon. Wait until it’s sure of you.',
+    slow: 'You waited too long. Any move is better than none.',
+    last: 'So close! Look where the claw is, then go somewhere else.',
+  },
+  help: (touch) => (touch ? 'Tap or swipe to a spot. Tap again to jump out.' : 'Arrow keys or WASD. Press again to jump out.'),
+  teach(s, touch) {
+    if (s.lies >= 1) return null;
+    const where = CLAW_WAYS[s.guess];
+    if (s.phase === 'choose') {
+      if (s.sure >= LINE && s.pot >= 2) return { text: `Now it’s sure of ${where}. Lie: go somewhere else!`, hold: true };
+      return { text: `Go where the claw waits: ${where}`, hold: true };
+    }
+    if (s.phase === 'inside') {
+      if (s.shut - s.t <= s.window * 0.75) return { text: touch ? 'NOW! Tap to jump out!' : 'NOW! Press any arrow to jump out!', hold: true };
+      return { text: 'Wait for the gold ring…', hold: false };
+    }
+    if (s.phase === 'rest' && s.result === 'close') return { text: 'A close call! Your lie is stronger.', hold: false };
+    return null;
+  },
+};
+
+const chase = {
+  id: 2,
+  key: 'chase',
+  name: 'The Chase',
+  ways: CHASE_WAYS,
+  options: WAYS,
+  theme: {
+    bg: '#14254a',
+    bgDeep: '#050a16',
+    night: '#02050c',
+    velvet: '#1a2b50',
+    velvetLight: '#3a5688',
+    velvetDark: '#081022',
+    floor: '#101c36',
+    light: '#cfe0ff',
+    ink: '#070d1c',
+    blood: '#e23a52',
+    pulse: '#7a0f28',
+  },
+  intro: ['It broke, and it ran.', 'Don’t let it get away.'],
+  note: [
+    'Chimneys come at you. {move}: left, right, or up to jump.',
+    'It throws its claw at the way it expects. Go there at the last moment and you slip under it: a close call.',
+    'When it’s sure of you, go another way. Its claw gets stuck, and you catch up.',
+  ],
+  start: ({ slow, habits }) => createChase({ slow, habits }),
+  view: createChaseView,
+  angry: ['IT FLIES FASTER', 'THE STORM IS HERE'],
+  last: ['YOU CAUGHT UP', 'Jump at it when the ring turns gold'],
+  lost: {
+    crash: 'You ran into a chimney. Always choose: left, right or jump.',
+    early: 'You turned too early, into its claw. Wait for the gold ring.',
+    late: 'So close! Jump when the ring turns gold.',
+  },
+  help: (touch) => (touch ? 'Swipe left, right, or up to jump.' : 'Left, right, or up to jump.'),
+  teach(s) {
+    if (s.lies >= 1 || s.phase !== 'come' || s.way) return null;
+    const where = CHASE_WAYS[s.guess];
+    const left = s.clock - s.t;
+    if (s.sure >= LINE && s.pot >= 2) return { text: `It’s sure of ${where}. Go another way!`, hold: left <= s.clock * 0.45 };
+    if (left <= s.window * 0.75) return { text: `NOW! ${where}!`, hold: true };
+    return { text: `It thinks ${where}. Wait…`, hold: false };
+  },
+};
+
+const mirror = {
+  id: 3,
+  key: 'mirror',
+  name: 'The Mirror',
+  ways: MIRROR_WAYS,
+  options: MIRRORS,
+  theme: {
+    bg: '#12312c',
+    bgDeep: '#04100e',
+    night: '#010605',
+    velvet: '#163a34',
+    velvetLight: '#3c7a6e',
+    velvetDark: '#071a17',
+    floor: '#0b2420',
+    light: '#dcfff4',
+    ink: '#06120f',
+    blood: '#e23a52',
+    pulse: '#6e1024',
+  },
+  intro: ['Its mask fell off. It has your face.', 'And now the claw is yours.'],
+  note: [
+    '{hold} an empty mirror. It believes you’ll strike there, and your claw gets stronger.',
+    'Then {slide} to the mirror it hides in, and let go before it notices.',
+    'Don’t hold too long: the glass breaks.',
+  ],
+  start: ({ slow, habits }) => createMirror({ slow, habits }),
+  view: createMirrorView,
+  holds: true,
+  angry: ['IT MAKES A FALSE YOU', 'ONLY THE REAL ONE IS CRACKED'],
+  last: ['WHERE WOULD YOU RUN?', 'It runs where you ran the most. Strike there'],
+  lost: {
+    missed: 'It wasn’t there. Strike only when it stands still.',
+    fake: 'That was a false one. The real one has a crack in its face.',
+    burst: 'You held too long. Let go when the glass starts to crack.',
+    slow: 'You waited too long. Hold a mirror to start.',
+    wrong: 'So close! It runs where you ran the most.',
+  },
+  help: (touch) => (touch ? 'Press a mirror, slide to another, let go to strike.' : 'Hold an arrow, press another to move, let go to strike.'),
+  teach(s, touch) {
+    if (s.lies >= 1) return null;
+    const empty = MIRRORS.find((m) => m !== s.at);
+    if (s.phase === 'wait') return { text: `${touch ? 'Press and hold' : 'Hold'} an empty mirror: ${MIRROR_WAYS[empty]}`, hold: true };
+    if (s.phase !== 'hold') return null;
+    if (s.aim === s.at && s.known !== s.aim) return { text: 'LET GO! Strike!', hold: s.held > 0.5 };
+    if (s.pot < 3) return { text: 'Keep holding. It believes you…', hold: false };
+    return { text: `${touch ? 'Slide to' : 'Now press'} ${MIRROR_WAYS[s.at]}, where it hides!`, hold: s.leaping <= 0 };
+  },
+};
+
+export const acts = [claw, chase, mirror];
+export const getAct = (id) => acts.find((a) => a.id === id) ?? null;
+
+// The note's words for this device.
+export function noteFor(act, touch) {
+  const words = { move: touch ? 'Swipe' : 'Press an arrow key', hold: touch ? 'Press and hold' : 'Hold an arrow key to point at', slide: touch ? 'slide' : 'press the arrow' };
+  return act.note.map((line) => line.replace(/\{(\w+)\}/g, (_, k) => words[k]));
+}

@@ -1,9 +1,14 @@
 # What's next for BETRAY
 
-Status on 2026-12-29: **steps 1, 3, 4, 5 and 6 are done, and the game is online.** Step 2 is still open: the user plays.
-Next: step 7, friends play.
+Status on 2026-12-30: the user played, and chose **three different acts instead of ten**. They are
+online: see `docs/three-acts.md`. INVITE FRIENDS is in there too.
 
-All ten acts are built. The game doesn't need an Act XI. It needs to be safe, fair and online.
+Login and the owner's list of players are built too, but switched off (`docs/login-plan.md`).
+
+Next: 1. the user plays the three acts, and we fix what they don't like. 2. the owner's Firebase steps
+(`docs/login-steps.md`). 3. test the lock on the real project, then put login online. 4. friends play.
+
+Everything below is about the old game with ten acts.
 
 ## 1. A safe copy (done)
 

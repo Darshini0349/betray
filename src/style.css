@@ -1062,3 +1062,243 @@ button {
 .sheet.share .sheet-help {
   margin-top: 0;
 }
+
+/* ---- The three acts (src/show) ---- */
+.invite-btn.under {
+  bottom: auto;
+}
+.lost-card {
+  width: min(88vw, 400px);
+  padding: var(--space-l) var(--space-l) var(--space-l);
+}
+.lost-card .poster-title-top,
+.final-card .poster-title-top {
+  font-size: clamp(30px, 9vw, 42px);
+}
+@media (max-width: 420px) {
+  .lost-card .poster-offer {
+    flex-direction: column;
+  }
+}
+.act-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  width: 100%;
+  min-height: 58px;
+  margin: 0 0 var(--space-s);
+  padding: 0 var(--space-m);
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  cursor: pointer;
+  text-align: left;
+}
+.act-row b {
+  flex: none;
+  width: 1.6em;
+  font: 900 22px/1 var(--font-display);
+}
+.act-row-name {
+  flex: 1;
+  font: 700 18px/1.1 var(--font-display);
+}
+.act-row-state {
+  font: 700 13px/1 var(--font-body);
+  letter-spacing: 0.08em;
+}
+.act-row:hover:not(:disabled),
+.act-row:focus-visible {
+  outline: 3px solid var(--bg);
+  outline-offset: 1px;
+}
+.act-row:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.final-stats {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-l);
+}
+.final-stats b {
+  display: block;
+  font: 900 clamp(34px, 10vw, 48px) / 1 var(--font-display);
+  color: var(--bg);
+}
+.final-stats span {
+  font: 400 15px/1.3 var(--font-body);
+}
+.share-btn.in-card {
+  position: relative;
+  top: auto;
+  right: auto;
+  min-width: 170px;
+}
+.share-btn.in-card::before {
+  inset: 0;
+}
+@media (max-height: 460px) {
+  #ui > .lost-card,
+  #ui > .final-card {
+    display: block;
+    width: min(88vw, 520px);
+    padding: var(--space-m);
+  }
+  .lost-card .poster-title,
+  .final-card .poster-title {
+    margin: 4px 0;
+  }
+  .lost-card .poster-offer p {
+    flex: none;
+  }
+  .lost-card .poster-rule,
+  .final-card .poster-rule {
+    margin: 8px auto;
+  }
+  .lost-card .poster-actions,
+  .final-card .poster-actions {
+    margin-top: 10px;
+  }
+  .lost-card .poster-title-top,
+  .final-card .poster-title-top {
+    font-size: 26px;
+  }
+  .final-stats b {
+    font-size: 30px;
+  }
+  .act-row {
+    min-height: 46px;
+  }
+}
+
+/* ---- Login and account (src/account) ---- */
+.corner-row {
+  position: absolute;
+  top: max(var(--space-xs), env(safe-area-inset-top));
+  right: max(var(--space-xs), env(safe-area-inset-right));
+  display: flex;
+}
+@media (max-width: 420px) {
+  .corner-row .btn-ghost,
+  .install-btn {
+    padding: 0 var(--space-s);
+    letter-spacing: 0.12em;
+  }
+}
+.sheet.login {
+  width: min(92vw, 400px);
+  padding: var(--space-l);
+}
+.login .sheet-title {
+  font-size: clamp(24px, 7vw, 30px);
+  margin-bottom: var(--space-s);
+}
+.login .sheet-help {
+  margin: 0 0 var(--space-s);
+}
+.login .btn {
+  width: 100%;
+  margin-top: var(--space-s);
+}
+.login .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.login-yes {
+  padding: var(--space-xs) 0;
+  font: 400 14px/1.5 var(--font-body);
+}
+.login-yes input {
+  width: 20px;
+  height: 20px;
+  margin: 0 6px 0 0;
+  vertical-align: -5px;
+  accent-color: var(--bg);
+}
+.login-yes .login-link {
+  min-height: 0;
+  padding: 0;
+}
+.login .login-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #1f1f1f;
+  background: #fff;
+  border: 1px solid #747775; /* Google asks for these colours on its button */
+  font: 600 16px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.g-logo {
+  width: 20px;
+  height: 20px;
+}
+.field {
+  display: block;
+  margin-top: var(--space-s);
+  text-align: left;
+  font: 600 13px var(--font-body);
+}
+.field input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 12px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  font: 400 16px var(--font-body); /* 16px: smaller makes an iPhone zoom in */
+}
+.login-link {
+  min-height: 44px;
+  padding: 0 6px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  font: 400 14px var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.login-link:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.login-said {
+  margin: var(--space-s) 0 0;
+  font: 600 14px/1.4 var(--font-body);
+  color: var(--bg);
+}
+.login-said:empty {
+  display: none;
+}
+.login-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-xs);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.keep-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font: 400 14px/1.45 var(--font-body);
+}
+.keep-list li {
+  margin-bottom: var(--space-s);
+}
+.account-name {
+  margin: 0;
+  font: 700 20px var(--font-body);
+  overflow-wrap: anywhere;
+}
+.account-id {
+  overflow-wrap: anywhere;
+}

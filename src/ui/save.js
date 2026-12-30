@@ -19,10 +19,11 @@ function safeStorage() {
   }
 }
 
-export function createSave(storage = typeof window === 'undefined' ? null : safeStorage()) {
+export function createSave(storage = typeof window === 'undefined' ? null : safeStorage(), key = KEY) {
   let data = fresh();
+  const listeners = new Set();
   try {
-    const raw = storage?.getItem(KEY);
+    const raw = storage?.getItem(key);
     if (raw) data = { ...fresh(), ...JSON.parse(raw) };
   } catch {
     data = fresh();
@@ -30,7 +31,7 @@ export function createSave(storage = typeof window === 'undefined' ? null : safe
 
   function write() {
     try {
-      storage?.setItem(KEY, JSON.stringify(data));
+      storage?.setItem(key, JSON.stringify(data));
     } catch {
       /* storage full or blocked: keep playing */
     }
@@ -43,6 +44,12 @@ export function createSave(storage = typeof window === 'undefined' ? null : safe
     set(patch) {
       data = { ...data, ...patch };
       write();
+      listeners.forEach((fn) => fn(patch));
+    },
+    // Told after every set(): the account sends new progress to the database (src/account).
+    onSet(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
     },
     tutorialDone(id) {
       return id === 1 ? Boolean(data.tutorialDone) : Boolean(data.tutorials?.[id]);

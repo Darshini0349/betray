@@ -7,7 +7,7 @@ import '@fontsource/inter/latin-700.css';
 import './style.css';
 import { applyThemeToCss } from './theme.js';
 import { createApp } from './ui/app.js';
-import { getLevel } from './levels/index.js';
+import { getAct } from './show/acts.js';
 import { watchInstall } from './ui/install.js';
 
 applyThemeToCss();
@@ -36,9 +36,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
-// Dev server only (never in the finished build): http://localhost:5530/?act=4 opens that act at
-// once, even if it's still locked on the map.
+// Dev server only (never in the finished build): http://localhost:5530/?act=2 opens that act at once.
 if (import.meta.env.DEV) {
-  const act = getLevel(Number(new URLSearchParams(location.search).get('act')));
-  if (act) game.app.go('fight', { level: act }, { instant: true });
+  const act = getAct(Number(new URLSearchParams(location.search).get('act')));
+  if (act) game.app.go('act', { act: act.id }, { instant: true });
 }

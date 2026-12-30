@@ -37,12 +37,12 @@ export async function share({ text, url }, { touch, nav = navigator } = {}) {
   }
 }
 
-export function createShareButton(app, win) {
-  const text = shareText(win);
+// Also the invite button (src/show/invite.js): other words, another place.
+export function createShareButton(app, win, { label = LABEL, text = shareText(win), className = '', root = app.ui, title } = {}) {
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = 'btn-ghost corner-btn share-btn';
-  el.textContent = LABEL;
+  el.className = `btn-ghost corner-btn share-btn ${className}`.trim();
+  el.textContent = label;
   const said = document.createElement('p');
   said.className = 'sr-only';
   said.setAttribute('role', 'status');
@@ -57,17 +57,17 @@ export function createShareButton(app, win) {
     const result = await share({ text, url }, { touch: matchMedia('(pointer: coarse)').matches });
     busy = false;
     if (!el.isConnected) return; // already back in the fight
-    if (result === 'failed') openCopyCard(app, `${text}\n${url}`);
+    if (result === 'failed') openCopyCard(app, `${text}\n${url}`, title);
     if (result !== 'copied') return;
     el.textContent = 'COPIED!';
     said.textContent = 'Copied. Paste it in a chat.';
     clearTimeout(timer);
     timer = setTimeout(() => {
-      el.textContent = LABEL;
+      el.textContent = label;
       said.textContent = '';
     }, 2500);
   });
-  app.ui.append(el, said);
+  root.append(el, said);
 
   return {
     el,
@@ -79,9 +79,9 @@ export function createShareButton(app, win) {
   };
 }
 
-export function openCopyCard(app, words) {
+export function openCopyCard(app, words, title = 'Share your win') {
   const dlg = openDialog(app.ui, {
-    label: 'Share your win',
+    label: title,
     className: 'share',
     html: `
       <h2 class="sheet-title">SHARE</h2>
