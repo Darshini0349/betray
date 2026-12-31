@@ -74,6 +74,9 @@ internet too. Where the browser has no install window (iPhone, Firefox), the but
   It isn't there in the dev server. A new version shows at the next start with internet.
 - `dev/icons.js`: draws the icons again if the mask changes.
 
+Which version is on a phone? Settings says when it was put online (`src/ui/version.js`). An installed app updates by itself:
+close it fully and open it again with internet. Just after publishing it can take 10 minutes.
+
 Installing needs a secure address: the live site or `localhost`, not a Wi-Fi address like `http://192.168…`.
 
 ## Share it

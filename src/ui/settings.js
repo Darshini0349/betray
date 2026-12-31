@@ -1,9 +1,11 @@
 // Settings: sound on/off, volume, screen shake, slower timer. Saved straight away.
 // Every toggle says ON or OFF in words, and its switch moves: never colour alone.
+// The last line says which version this is.
 //
 //   openSettings(app, { onClose })
 
 import { openDialog } from './dialog.js';
+import { versionLine } from './version.js';
 import { theme } from '../theme.js';
 
 export function openSettings(app, { onClose } = {}) {
@@ -33,7 +35,8 @@ export function openSettings(app, { onClose } = {}) {
       </div>
       ${row('shake', 'Screen shake', '', d.shake)}
       ${row('slowTimer', 'Slower timer', `${slow}× more time to dodge`, d.slowTimer)}
-      <button class="btn btn-primary sheet-done" type="button">DONE</button>`,
+      <button class="btn btn-primary sheet-done" type="button">DONE</button>
+      <p class="version">${versionLine()}</p>`,
     onKey(e, close) {
       if (e.code === 'Escape') {
         e.preventDefault();
