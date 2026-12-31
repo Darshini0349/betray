@@ -51,17 +51,21 @@ const claw = (boss) => (p, seed, { power = null, uses = 1, ...ease } = {}) => {
   return s;
 };
 function chase(p, seed, { power = null, uses = 1, ...ease } = {}) {
+  const who = Object.keys(players).find((k) => players[k] === p);
   const g = withPower(createChase({ seed, ...ease, habits: { left: 5, right: 9, up: 4 } }), power, uses); const s = g.state; let plan = null, n = 0;
   while (!s.over && s.time < 400) {
     if (s.count !== n) { n = s.count; plan = null;
       if (s.phase === 'come') {
         let way = s.guess, lie = p.mash || (!p.never && s.sure >= 0.55 && s.pot >= p.pot);
-        if (p.mash) way = pick(WAYS); else if (lie) way = pick(WAYS.filter((w) => w !== s.guess));
+        const blind = ease.twists?.length && Math.random() < MISREAD[who];
+        if (s.closed && !blind && !p.mash) lie = false;
+        // Two claws, or a closed way: sometimes they only see the first claw. (As often as they misread the Actor.)
+        if (p.mash) way = pick(WAYS); else if (lie) way = pick(WAYS.filter((w) => !(blind ? [s.guess] : s.claws).includes(w)));
         if (Math.random() < (p.slip ?? 0)) way = pick(WAYS);
         plan = { way, at: way === s.guess && !p.mash ? s.clock - (s.window * 0.5 + gauss() * p.sd) : p.react + 0.2 };
       } else if (s.phase === 'leap') plan = { way: 'up', at: s.clock - (s.window * 0.5 + gauss() * p.sd) };
     }
-    usePower(g, p, plan && plan.way !== s.guess);
+    usePower(g, p, plan && !s.claws.includes(plan.way));
     if (plan && s.t >= plan.at) { g.press(plan.way); plan = null; }
     g.update(dt); g.events();
   }

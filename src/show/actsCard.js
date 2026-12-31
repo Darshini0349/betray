@@ -3,7 +3,7 @@
 
 import { openDialog } from '../ui/dialog.js';
 import { acts } from './acts.js';
-import { openBoss, stepRows } from './bossCard.js';
+import { openBoss, pips, stepRows } from './bossCard.js';
 import { bosses } from './bosses.js';
 import { challengeOf, dailyRun, dayOf } from './daily.js';
 import { nameOfDay, openDaily } from './dailyCard.js';
@@ -13,7 +13,7 @@ import { openPowers } from './powersCard.js';
 import { TYPES, typeOf } from './profile.js';
 import { openProfile } from './profileCard.js';
 import { fightLines, openReport } from './reportCard.js';
-import { bossesOpen, bossRun, isOpen, LAST_ACT, readRun } from './run.js';
+import { bossesOpen, bossRun, HARDER, isOpen, LAST_ACT, readRun } from './run.js';
 import { LAST_RANK } from './twists.js';
 
 const ROMAN = ['', 'I', 'II', 'III'];
@@ -23,15 +23,16 @@ export function openActs(app, { onClose } = {}) {
   const next = Math.min(run.act, LAST_ACT);
   const row = (act) => {
     const open = isOpen(run, act.id);
-    const state = !open ? 'LOCKED' : act.id < run.act ? 'WON' : 'NEXT';
-    return `<button class="act-row" type="button" data-act="${act.id}" ${open ? '' : 'disabled'}>
+    const { rank } = bossRun(run, act.key); // won, and there are harder fights: they have their own card
+    const more = HARDER[act.key] && rank > 0;
+    const state = more ? pips(rank) : !open ? 'LOCKED' : act.id < run.act ? 'WON' : 'NEXT';
+    return `<button class="act-row" type="button" data-act="${act.id}" ${more ? `data-more="${act.key}" aria-label="${act.name}. ${rank} of ${LAST_RANK} fights won."` : ''} ${open ? '' : 'disabled'}>
       <b aria-hidden="true">${ROMAN[act.id]}</b><span class="act-row-name">${act.name}</span><span class="act-row-state">${state}</span></button>`;
   };
   const face = (b) => {
     const { rank } = bossRun(run, b.boss);
-    const pips = `<i class="pips">${[1, 2, 3].map((n) => `<i class="${n <= rank ? 'won' : ''}"></i>`).join('')}</i>`;
     return `<button class="boss-pick" type="button" data-boss="${b.boss}" aria-label="${b.name}. ${b.line}. ${rank ? `${rank} of ${LAST_RANK} fights won.` : 'New.'}">
-      <canvas width="132" height="132" aria-hidden="true"></canvas><span class="boss-pick-name">${b.name.replace('The ', '')}</span><span class="boss-pick-state">${rank ? pips : 'NEW'}</span></button>`;
+      <canvas width="132" height="132" aria-hidden="true"></canvas><span class="boss-pick-name">${b.name.replace('The ', '')}</span><span class="boss-pick-state">${rank ? pips(rank) : 'NEW'}</span></button>`;
   };
   const others = bossesOpen(run) ? `<h3 class="boss-title">ACT I · OTHER BOSSES</h3><div class="boss-row">${bosses.map(face).join('')}</div><div class="tiles"></div>` : '';
   const dlg = openDialog(app.ui, {
@@ -46,7 +47,8 @@ export function openActs(app, { onClose } = {}) {
   for (const b of dlg.el.querySelectorAll('.act-row')) {
     b.addEventListener('click', () => {
       app.audio.play('click');
-      app.go('act', { act: Number(b.dataset.act) });
+      if (b.dataset.more) openBoss(app, b.dataset.more);
+      else app.go('act', { act: Number(b.dataset.act) });
     });
   }
   for (const b of dlg.el.querySelectorAll('.boss-pick')) {

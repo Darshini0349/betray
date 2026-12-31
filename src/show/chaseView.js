@@ -28,9 +28,9 @@ export function chaseLayout(L) {
 
 export function createChaseView(P, { reducedMotion, act }) {
   const pose = { look: 'porcelain-mask', gazeX: 0, gazeY: 0.5, squint: 0.3, smirk: 0.2, shock: 0, laugh: 0, tilt: 0, nod: 0, tallies: false, cracks: [1, 2, 3, 4].map((n) => ({ geom: makeCrack(crackSeed(n), 0.75), grow: 1 })) };
-  const me = { x: 0, air: 0, jump: -1, hurt: 0, stride: 0, flip: 0 };
+  const me = { x: 0, air: 0, jump: -1, hurt: 0, fall: 0, stride: 0, flip: 0 };
   let scroll = 0;
-  let block = null; // the chimney: { z, guess, state, broken, shard }
+  let block = null; // the chimney: { z, claws, closed, struck, broken, shard }
   let old = null; // the last one, flying past you
   let grab = 0;
   let meter = 0.33;
@@ -51,7 +51,7 @@ export function createChaseView(P, { reducedMotion, act }) {
     const words = (text, color, big = 1) => fx.popup(text, top.x, top.y, { size: V.size * 0.42 * big, color, stroke: P.night, font: theme.font.display, weight: 900, life: 0.85, slam: big > 1, rise: 26 });
     if (e.type === 'chimney') {
       if (block) old = block;
-      block = { z: FAR, guess: e.guess, broken: false, struck: 0, shard: s.shard };
+      block = { z: FAR, claws: e.claws, closed: e.closed, broken: false, struck: 0, shard: s.shard };
     } else if (e.type === 'turn') {
       if (e.way === 'up') me.jump = 0;
     } else if (e.type === 'close') {
@@ -62,11 +62,10 @@ export function createChaseView(P, { reducedMotion, act }) {
       fx.shake(0.3);
     } else if (e.type === 'wound') {
       block.struck = 1;
-      block.broken = e.guess === 'up';
+      block.broken = e.claws.includes('up');
       pose.shock = 1;
       recoil = 1;
-      const x = V.cx + LANE * V.half * side(e.guess);
-      fx.shards(x, V.feet - V.size * 0.5, { count: 12 + 6 * e.pot, color: P.velvetLight, speed: 360, size: 8 });
+      for (const c of e.claws) fx.shards(V.cx + LANE * V.half * side(c), V.feet - V.size * 0.5, { count: Math.round((12 + 6 * e.pot) / e.claws.length), color: P.velvetLight, speed: 360, size: 8 });
       fx.shards(V.mask.cx, V.mask.cy, { count: 5 + 5 * e.pot, color: P.bone, speed: 260, size: 6 });
       pose.cracks.push({ geom: makeCrack(crackSeed(s.lies * 7 + e.amount), 0.3 + 0.12 * e.pot), grow: 0 });
       if (pose.cracks.length > 11) pose.cracks.splice(4, 1);
@@ -79,7 +78,9 @@ export function createChaseView(P, { reducedMotion, act }) {
         block.struck = 1;
         if (e.why === 'crash') block.broken = true;
       }
-      words({ crash: 'CRASH!', early: 'TOO EARLY', late: 'TOO LATE' }[e.why] ?? 'CAUGHT', P.bone, 1);
+      const hole = e.why === 'closed' && e.spot !== 'up';
+      if (hole) me.fall = 1;
+      words({ closed: hole ? 'A HOLE!' : 'TOO HIGH!',  crash: 'CRASH!', early: 'TOO EARLY', late: 'TOO LATE' }[e.why] ?? 'CAUGHT', P.bone, 1);
       fx.popup(e.spared ? SPARED : `−${e.amount}`, V.cx, V.feet - V.size * 1.2, { size: V.size * 0.4, color: P.blood, stroke: P.night, weight: 700, life: 0.8 });
       fx.shards(V.cx, V.feet - V.size * 0.5, { count: 18, color: P.velvetLight, speed: 300, size: 7 });
     } else if (e.type === 'safe') words('SAFE', P.boneShade, 0.65);
@@ -119,6 +120,7 @@ export function createChaseView(P, { reducedMotion, act }) {
     }
     grab = Math.max(0, grab - dt);
     me.hurt = Math.max(0, me.hurt - dt * 1.8);
+    me.fall = Math.max(0, me.fall - dt * 2.2);
     const back = s.phase === 'run' && s.t > 0.16;
     me.x = ease(me.x, s.way && !back ? side(s.way) * LANE : 0, dt, calm ? 40 : back ? 9 : 20);
     if (me.jump >= 0) {
@@ -320,17 +322,21 @@ export function createChaseView(P, { reducedMotion, act }) {
     ctx.globalAlpha = show;
     // the way it expects you: red light on the roof, from the chimney to you
     if (live) {
-      const x = side(b.guess) * LANE;
-      const near = 1;
-      const w = 0.3;
-      const p = [spot(V, x - w, near), spot(V, x + w, near), spot(V, x + w, z + 0.5), spot(V, x - w, z + 0.5)];
-      ctx.fillStyle = alpha(P.blood, 0.25 + 0.4 * sure);
-      poly(ctx, p.map((q) => [q.x, q.y]));
+      for (const c of b.claws) {
+        const x = side(c) * LANE;
+        const near = 1;
+        const w = 0.3;
+        const p = [spot(V, x - w, near), spot(V, x + w, near), spot(V, x + w, z + 0.5), spot(V, x - w, z + 0.5)];
+        ctx.fillStyle = alpha(P.blood, 0.25 + 0.4 * sure);
+        poly(ctx, p.map((q) => [q.x, q.y]));
+      }
     }
     const u = V.half / z;
     const base = spot(V, 0, z);
+    if (b.closed && b.closed !== 'up') drawHole(ctx, V, side(b.closed) * LANE, z);
+    const high = b.closed === 'up'; // nobody jumps over this one
     const cw = u * 0.54;
-    const ch = u * (b.broken ? 0.18 : 0.5);
+    const ch = u * (b.broken ? 0.18 : high ? 1.02 : 0.5);
     // the chimney
     ctx.fillStyle = shade('#6d4152', '#2b3b68', fog(z));
     ctx.fillRect(base.x - cw / 2, base.y - ch, cw, ch);
@@ -339,7 +345,7 @@ export function createChaseView(P, { reducedMotion, act }) {
     ctx.strokeStyle = alpha(P.night, 0.5);
     ctx.lineWidth = Math.max(0.6, 2 / z);
     ctx.beginPath();
-    const rows = b.broken ? 2 : 5;
+    const rows = b.broken ? 2 : high ? 10 : 5;
     for (let i = 1; i < rows; i++) {
       const y = base.y - (ch * i) / rows;
       ctx.moveTo(base.x - cw / 2, y);
@@ -368,8 +374,48 @@ export function createChaseView(P, { reducedMotion, act }) {
       poly(ctx, [[-r, -r * 0.5], [r * 0.7, -r * 0.8], [r * 0.4, r], [-r * 0.5, r * 0.6]]);
       ctx.restore();
     }
-    // the claw beside it (or over it)
-    const way = b.guess;
+    if (b.closed) {
+      const q = spot(V, side(b.closed) * LANE, z, high ? 0.72 : 0.34);
+      drawNoEntry(ctx, q.x, q.y, Math.max(u * 0.15, V.size * 0.15)); // (never too small to see from far away)
+    }
+    for (const c of b.claws) drawItsClaw(ctx, V, b, c, z, s, time, calm, live, sure);
+    ctx.globalAlpha = 1;
+  }
+
+  // A hole in the roof: broken tiles around the dark.
+  function drawHole(ctx, V, x, z) {
+    const w = 0.31;
+    const [front, back] = [Math.max(0.42, z - 0.5), z + 0.6];
+    const edge = [];
+    for (let i = 0; i <= 6; i++) edge.push(spot(V, x - w + (2 * w * i) / 6, front + (i % 2 ? 0.1 : 0) * front));
+    for (let i = 6; i >= 0; i--) edge.push(spot(V, x - w + (2 * w * i) / 6, back - (i % 2 ? 0.06 : 0) * back));
+    ctx.fillStyle = '#01030a';
+    poly(ctx, edge.map((q) => [q.x, q.y]));
+    ctx.strokeStyle = alpha(P.light, 0.75 * (1 - fog(z) * 0.6));
+    ctx.lineWidth = Math.max(1, 3 / z);
+    ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    edge.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  // The same sign as on the closed spots of Act I.
+  function drawNoEntry(ctx, x, y, r) {
+    ctx.fillStyle = P.night;
+    ctx.strokeStyle = P.bone;
+    ctx.lineWidth = Math.max(1.5, r * 0.2);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = P.bone;
+    ctx.fillRect(x - r * 0.55, y - r * 0.14, r * 1.1, r * 0.28);
+  }
+
+  // One claw beside the chimney (or over it).
+  function drawItsClaw(ctx, V, b, way, z, s, time, calm, live, sure) {
+    const u = V.half / z;
     const shut = live ? clamp01(1 - (s.clock - s.t) / (s.clock * 0.6)) : 1;
     const up = way === 'up' ? 0.62 : 0.08;
     const hang = b.struck ? 0.02 : 0.62 - 0.32 * shut;
@@ -382,7 +428,6 @@ export function createChaseView(P, { reducedMotion, act }) {
     ctx.fillRect(q.x - size, q.y - size, size * 2, size * 2);
     const rattle = calm || b.struck ? 0 : Math.sin(time * 65) * size * 0.02 * shut;
     drawClaw(ctx, q.x + rattle, q.y, size, 0, P, { alpha: 1, spread: b.struck ? 0.75 : 1.15 });
-    ctx.globalAlpha = 1;
   }
 
   // You, from behind: a pale cloak, a hood, and a red scarf that flies in the wind.
@@ -396,7 +441,13 @@ export function createChaseView(P, { reducedMotion, act }) {
     ctx.ellipse(ground.x, ground.y, S * (0.42 - 0.15 * me.air), S * 0.1, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.save();
-    ctx.translate(q.x, q.y - Math.abs(run) * S * 0.05);
+    if (me.fall > 0) {
+      // into the hole, and out again
+      ctx.beginPath();
+      ctx.rect(ground.x - S * 2, ground.y - S * 4, S * 4, S * 4.08);
+      ctx.clip();
+    }
+    ctx.translate(q.x, q.y - Math.abs(run) * S * 0.05 + Math.sin(Math.PI * me.fall) * S * 0.85);
     const target = s.way && s.phase === 'come' ? side(s.way) * LANE : 0;
     ctx.rotate((target - me.x) * 0.45 + me.hurt * Math.sin(me.hurt * 20) * 0.35);
     ctx.lineCap = 'round';
@@ -529,7 +580,8 @@ export function createChaseView(P, { reducedMotion, act }) {
       ctx.fillText(gap, gx, boss.y - boss.r * 0.55);
       if (live) {
         const sure = s.sure >= LINE;
-        drawMeter(ctx, V.meter, { value: meter, shown: s.sure, threshold: LINE, ready: LINE, word: act.ways[s.guess] ?? '', dir: s.guess, says: sure ? 'IT’S SURE · GO ANOTHER WAY' : 'NOT SURE YET · GO THERE LATE' }, P, theme.font, { time, calm });
+        const says = s.closed ? 'NO FREE WAY · GO UNDER A CLAW' : !sure ? 'NOT SURE YET · GO THERE LATE' : s.claws.length > 1 ? 'IT’S SURE · TAKE THE FREE WAY' : 'IT’S SURE · GO ANOTHER WAY';
+        drawMeter(ctx, V.meter, { value: meter, shown: s.sure, threshold: LINE, ready: LINE, word: act.ways[s.guess] ?? '', dir: s.guess, spent: Boolean(s.closed), says }, P, theme.font, { time, calm });
       }
     }
   }

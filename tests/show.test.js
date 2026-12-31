@@ -468,7 +468,7 @@ describe('the words', () => {
       for (const o of act.options) expect(act.ways[o]).toBeTruthy();
     }
     expect(Object.keys(getAct(1).lost).sort()).toEqual(['grab', 'last', 'slow', 'unsure']);
-    expect(Object.keys(getAct(2).lost).sort()).toEqual(['crash', 'early', 'late']);
+    expect(Object.keys(getAct(2).lost).sort()).toEqual(['closed', 'crash', 'early', 'late']); // (closed: fights II and III)
     expect(Object.keys(getAct(3).lost).sort()).toEqual(['burst', 'fake', 'missed', 'slow', 'wrong']);
   });
 

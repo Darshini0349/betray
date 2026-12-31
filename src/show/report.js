@@ -61,6 +61,7 @@ const COST = {
   split: 'splitting them',
   note: 'playing your pattern',
   crash: 'hitting a chimney',
+  closed: 'taking a closed way',
   early: 'turning too early',
   missed: 'striking an empty mirror',
   fake: 'striking a false one',
@@ -105,6 +106,7 @@ export function tellTurn(t, n, names, { hunt = false, they = false } = {}) {
   else if (t.result === 'lie') you = `${t.fake ? 'You went there' : went}: your lie hit for ${t.hit}.`;
   else if (t.why === 'tricked') you = `You ran.${cost}`;
   else if (t.why === 'split') you = `${went} and split them.${cost}`;
+  else if (t.why === 'closed') you = `${went}, but that way was closed.${cost}`;
   else if (t.why === 'early') you = `You went there too early.${cost}`;
   else if (t.why === 'unsure' && t.claws.length) you = `${went}: too soon.${cost}`;
   else if (t.result === 'close') you = 'You went there at the last moment.';

@@ -369,7 +369,7 @@ describe('the daily challenge', () => {
       expect(getPower(c.power)).not.toBeNull();
       rules.add(c.twists[0]);
     });
-    expect(rules.size).toBe(Object.keys(TWISTS).length);
+    expect([...rules].sort()).toEqual([...new Set(Object.values(FITS).flat())].sort()); // every rule of Act I has its day
   });
 
   it('the first boss can stand there too, with its rule first', () => {

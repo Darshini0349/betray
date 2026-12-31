@@ -1,7 +1,7 @@
 // Plays one act: the note -> the game -> won (the story goes on) or lost (one key, and you try again).
 // The rules live in claw.js, chase.js and mirror.js, the stages in the ...View.js files.
 // boss: Act I against another boss (bosses.js). It isn't part of the story: a win opens a card, not a scene.
-//   rank 2 and 3: the harder fights against it (twists.js).
+//   rank 2 and 3: the harder fights against it (twists.js). Act II has them too.
 // daily: the daily challenge of that day (daily.js). It changes nothing else, only its own result.
 
 import { fightLayout } from '../render/layout.js';
@@ -12,10 +12,10 @@ import { theme, paletteFor, applyLevelColors } from '../theme.js';
 import { touchFirst } from '../input/input.js';
 import { openPauseMenu } from '../ui/pauseMenu.js';
 import { createActNote } from '../ui/actNote.js';
-import { actAgainst, actOfDay, getAct, noteFor } from './acts.js';
+import { actAgain, actAgainst, actOfDay, foeOf, noteFor } from './acts.js';
 import { getBoss } from './bosses.js';
 import { afterFight, easeFor, fairWords, levelFor, timeFor } from './fair.js';
-import { afterAct, afterBoss, bossMayGoSlower, bossRun, habitsBefore, isRankOpen, mayGoSlower, nextFight, readRun, SLOWER, taughtBoss } from './run.js';
+import { afterAct, afterBoss, bossMayGoSlower, bossRun, habitsBefore, HARDER, isRankOpen, mayGoSlower, nextFight, readRun, SLOWER, taughtBoss } from './run.js';
 import { afterDaily, challengeOf, dailyRun, dailyText } from './daily.js';
 import { getPower, newPower, powerFrom, powerOf, usesOf, withPower } from './powers.js';
 import { createPowerButton, powerArt } from './powerButton.js';
@@ -34,15 +34,17 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
   const run = readRun(app.save.data);
   const today = id === 1 && daily ? challengeOf(daily) : null;
   const boss = today ? (getBoss(today.boss) ? today.boss : null) : id === 1 && getBoss(wanted) ? wanted : null;
-  const rank = boss && !today && isRankOpen(run, boss, asked) ? asked : 1;
-  const act = today ? actOfDay(today) : boss ? actAgainst(boss, { rank }) : getAct(id);
+  const story = Object.keys(HARDER).find((k) => HARDER[k] === id) ?? null; // this act has harder fights too
+  const rank = !today && (boss ?? story) && isRankOpen(run, boss ?? story, asked) ? asked : 1;
+  const foe = boss ?? (rank > 1 ? story : null); // whose fights I to III this one counts for. Null: it's the story
+  const act = today ? actOfDay(today) : boss ? actAgainst(boss, { rank }) : actAgain(id, { rank });
   const here = { act: id, boss, rank, daily }; // the same fight again
   const touch = touchFirst(innerHeight > innerWidth * 1.15);
   const P = { ...paletteFor(act) };
   // How hard: what the player chose, and the level from the fights before (fair.js). It stays the same all fight.
   // The daily challenge is the same for everyone, so there the level stays out of it.
   const fair = app.save.data.fair !== false && !today;
-  const level = fair ? levelFor(run, { act: id, boss, rank }) : 0;
+  const level = fair ? levelFor(run, { act: id, boss: foe, rank }) : 0;
   const ease = easeFor(level);
   const slow = timeFor((app.save.data.slowTimer ? theme.timing.slowTimer : 1) * (slower ? SLOWER : 1), ease.time);
   const habits = habitsBefore(run, id);
@@ -384,10 +386,10 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
     if (saved) return;
     saved = true;
     const now = readRun(app.save.data);
-    const next = today ? afterDaily(now, daily, s) : boss ? afterBoss(now, boss, s, rank) : afterAct(now, id, s);
+    const next = today ? afterDaily(now, daily, s) : foe ? afterBoss(now, foe, s, rank) : afterAct(now, id, s);
     const show = fair ? afterFight(next, s, { used: level, slower }) : next;
-    if (fair) fairLine = fairWords(level, levelFor(show, { act: id, boss, rank }));
-    won = { power: newPower(now, show), rank: boss && !today && bossRun(show, boss).rank > bossRun(now, boss).rank ? rank : 0 };
+    if (fair) fairLine = fairWords(level, levelFor(show, { act: id, boss: foe, rank }));
+    won = { power: newPower(now, show), rank: foe && !today && bossRun(show, foe).rank > bossRun(now, foe).rank ? rank : 0 };
     if (won.power && show.power !== 'none') show.power = won.power; // you take the new one along at once
     kind = typeOf(now);
     keepFight(app, { s, act, id });
@@ -398,7 +400,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
     phase = 'over';
     if (!s.won) openLostCard();
     else if (today) openDailyCard();
-    else if (boss) openWonCard();
+    else if (foe) openWonCard();
     else app.go('story', { after: id });
   }
 
@@ -412,10 +414,10 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
   function prize(next) {
     const mine = getPower(won?.power);
     if (mine) return `<p class="poster-prize">${powerArt(mine.id)}<span><b>NEW POWER: ${mine.name}</b>${mine.line} Use it once in a fight.</span></p>`;
-    if (won?.rank === 2) return `<p class="poster-line">Now you can use ${powerFrom(boss).name} twice in a fight.</p>`;
+    if (won?.rank === 2 && powerFrom(foe)) return `<p class="poster-line">Now you can use ${powerFrom(foe).name} twice in a fight.</p>`;
     if (won?.rank === 3) return `<p class="poster-line">You mastered ${act.name.replace('The', 'the')}. Nothing harder is left.</p>`;
     if (!next) return '<p class="poster-line">You beat every fight there is.</p>';
-    const they = getBoss(next.boss);
+    const they = foeOf(next.boss);
     return `<p class="poster-line">Next: ${they.name}${next.rank > 1 ? ` ${ROMAN[next.rank]}, ${twistNames(twistsOf(next.boss, next.rank))}` : `. ${they.line}`}.</p>`;
   }
   const go = (params) => () => {
@@ -453,11 +455,11 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
     say(`Today’s challenge is won, with ${mine} health left. ${streak} ${streak === 1 ? 'day' : 'days'} in a row.`);
   }
 
-  // Another boss beaten: on to the next one, or once more.
+  // Another boss beaten, or a harder fight: on to the next one, or once more.
   function openWonCard() {
     const now = readRun(app.save.data);
-    const next = nextFight(now, boss);
-    const { best, tries } = bossRun(now, boss);
+    const next = nextFight(now, foe);
+    const { best, tries } = bossRun(now, foe);
     card = document.createElement('section');
     card.className = 'poster lost-card won-card';
     card.innerHTML = `
@@ -472,7 +474,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
       ${prize(next)}
       ${fairLine ? `<p class="poster-fair">${fairLine}</p>` : ''}
       <div class="poster-actions">
-        ${next ? `<button class="btn btn-primary" type="button" data-go="next">${next.rank > 1 ? `${getBoss(next.boss).name.replace('The ', '').toUpperCase()} ${ROMAN[next.rank]}` : 'NEXT BOSS'}</button>` : '<button class="btn btn-primary" type="button" data-go="again">PLAY AGAIN</button>'}
+        ${next ? `<button class="btn btn-primary" type="button" data-go="next">${next.rank > 1 ? `${foeOf(next.boss).name.replace('The ', '').toUpperCase()} ${ROMAN[next.rank]}` : 'NEXT BOSS'}</button>` : '<button class="btn btn-primary" type="button" data-go="again">PLAY AGAIN</button>'}
         <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
       </div>`;
     applyLevelColors(card, act);
@@ -506,7 +508,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
         <button class="btn btn-primary" type="button" data-go="again">TRY AGAIN</button>
         <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
       </div>
-      ${!today && (boss ? bossMayGoSlower(now, boss) : mayGoSlower(now, id)) && !slower ? '<div class="poster-offer"><p>Too fast? Play it a little slower.</p><button class="btn btn-secondary" type="button" data-go="slower">SLOWER</button></div>' : ''}`;
+      ${!today && (foe ? bossMayGoSlower(now, foe) : mayGoSlower(now, id)) && !slower ? '<div class="poster-offer"><p>Too fast? Play it a little slower.</p><button class="btn btn-secondary" type="button" data-go="slower">SLOWER</button></div>' : ''}`;
     applyLevelColors(card, act);
     addLines();
     app.ui.appendChild(card);
@@ -612,7 +614,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
       drawBanner(ctx, L, banner, P);
     },
 
-    debug: () => ({ act: id, boss, rank, daily, power: game.power, phase, state: s, banner, help, paused, freeze, game, slow, level, harm: ease.harm }),
+    debug: () => ({ act: id, boss, foe, rank, daily, power: game.power, phase, state: s, banner, help, paused, freeze, game, slow, level, harm: ease.harm }),
     pause,
     tapOrigin: () => view.tapOrigin?.(layout()) ?? { x: layout().arena.cx, y: layout().arena.cy, deadZone: 1 },
     exit() {

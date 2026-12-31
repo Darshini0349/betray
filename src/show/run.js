@@ -6,11 +6,14 @@
 //   diary   your last moves, one letter each (profile.js): what kind of player you are
 //   bosses  the other bosses of Act I: { actor: { won, tries, lost, best, taught, rank } }. They change nothing in the story.
 //           rank: the hardest fight you won against it, 1 to 3 (twists.js)
+//           also { chase }: the harder fights of Act II. Its fight I is the one in the story
 //   power   the power you take into a fight (powers.js). null: the first you have, 'none': no power
 //   daily   the daily challenge (daily.js)
 
 export const LAST_ACT = 3;
 export const BOSSES = ['conductor', 'actor', 'twins']; // in the order NEXT BOSS brings them
+export const HARDER = { chase: 2 }; // acts of the story with fights II and III: their name and number
+export const FOES = [...BOSSES, ...Object.keys(HARDER)]; // everything in run.bosses
 
 export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {}, level: null, diary: '', power: null, daily: null });
 
@@ -53,7 +56,7 @@ export const mayGoSlower = (run, act) => (run.lost[act] ?? 0) >= 2;
 const NEW_BOSS = { won: 0, tries: 0, lost: 0, best: 0, taught: false, rank: 0 };
 export function bossRun(run, boss) {
   const b = { ...NEW_BOSS, ...run.bosses?.[boss] };
-  if (b.won > 0 && !b.rank) b.rank = 1; // beaten before there were three fights
+  if (!b.rank && (b.won > 0 || run.act > HARDER[boss])) b.rank = 1; // beaten before there were three fights, or in the story
   return b;
 }
 export const isRankOpen = (run, boss, rank) => rank <= bossRun(run, boss).rank + 1;
@@ -74,11 +77,19 @@ export function nextBoss(run, boss) {
   return [...BOSSES.slice(from), ...BOSSES.slice(0, from)].find((id) => !bossRun(run, id).won) ?? null;
 }
 
-// What comes after a won fight: first every boss once, then their fights II, then III. Null: nothing left.
+// The next harder fight of an act of the story, if there is one: { act, boss, rank }.
+function nextOf(run, id) {
+  const { rank } = bossRun(run, id);
+  return rank >= 1 && rank < 3 ? { act: HARDER[id], boss: id, rank: rank + 1 } : null;
+}
+
+// What comes after a won fight. On the roofs: the next one there. Else first every boss once, then their
+// fights II, then III, and then the roofs. Null: nothing left.
 export function nextFight(run, boss) {
+  if (HARDER[boss] && nextOf(run, boss)) return nextOf(run, boss);
   const fresh = nextBoss(run, boss);
   if (fresh) return { boss: fresh, rank: 1 };
-  const from = BOSSES.indexOf(boss);
+  const from = Math.max(0, BOSSES.indexOf(boss));
   const all = [...BOSSES.slice(from), ...BOSSES.slice(0, from)].map((id) => ({ boss: id, rank: bossRun(run, id).rank + 1 }));
-  return all.filter((f) => f.rank <= 3).sort((a, b) => a.rank - b.rank)[0] ?? null;
+  return all.filter((f) => f.rank <= 3).sort((a, b) => a.rank - b.rank)[0] ?? Object.keys(HARDER).map((id) => nextOf(run, id)).find(Boolean) ?? null;
 }

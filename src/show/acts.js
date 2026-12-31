@@ -11,6 +11,7 @@ import { createChaseView } from './chaseView.js';
 import { createMirrorView } from './mirrorView.js';
 import { LINE } from './shared.js';
 import { getBoss } from './bosses.js';
+import { HARDER } from './run.js';
 import { TWISTS, twistNames, twistsOf } from './twists.js';
 
 const CLAW_WAYS = { left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN' };
@@ -56,6 +57,7 @@ const chase = {
   id: 2,
   key: 'chase',
   name: 'The Chase',
+  line: 'One claw',
   ways: CHASE_WAYS,
   options: WAYS,
   theme: {
@@ -77,13 +79,14 @@ const chase = {
     'It throws its claw at the way it expects. Go there at the last moment and you slip under it: a close call.',
     'When it’s sure of you, go another way. Its claw gets stuck, and you catch up.',
   ],
-  start: ({ slow, harm, habits }) => createChase({ slow, harm, habits }),
+  start: ({ slow, harm, habits, twists }) => createChase({ slow, harm, habits, twists }),
   view: createChaseView,
   angry: ['IT FLIES FASTER', 'THE STORM IS HERE'],
   last: ['YOU CAUGHT UP', 'Jump at it when the ring turns gold'],
   lost: {
     crash: 'You ran into a chimney. Always choose: left, right or jump.',
     early: 'You turned too early, into its claw. Wait for the gold ring.',
+    closed: 'That way was closed. When you see the sign, slip under a claw.',
     late: 'So close! Jump when the ring turns gold.',
   },
   help: (touch) => (touch ? 'Swipe left, right, or up to jump.' : 'Left, right, or up to jump.'),
@@ -159,6 +162,10 @@ export function actAgainst(id, { rank = 1 } = {}) {
   const twists = twistsOf(id, rank);
   const act = { ...claw, ...boss, lost: { ...claw.lost, ...boss.lost } };
   if (!twists.length) return { ...act, start: ({ slow, harm }) => createClaw({ slow, harm, boss: id }) };
+  return { ...harder(act, rank, twists), start: ({ slow, harm }) => createClaw({ slow, harm, boss: id, twists }) };
+}
+
+function harder(act, rank, twists) {
   const rules = twists.map((t) => TWISTS[t].note(act.they));
   return {
     ...act,
@@ -167,9 +174,18 @@ export function actAgainst(id, { rank = 1 } = {}) {
     twists,
     intro: [`${twistNames(twists)}.`],
     note: [...rules, ...act.note.slice(rules.length)],
-    start: ({ slow, harm }) => createClaw({ slow, harm, boss: id, twists }),
   };
 }
+
+// Fights II and III of an act of the story (run.js, HARDER).
+export function actAgain(id, { rank = 1 } = {}) {
+  const act = getAct(id);
+  const twists = twistsOf(act.key, rank);
+  return twists.length ? { ...harder(act, rank, twists), start: (how) => act.start({ ...how, twists }) } : act;
+}
+
+// Who a fight in run.bosses is against: a boss of Act I, or an act of the story.
+export const foeOf = (id) => getBoss(id) ?? getAct(HARDER[id]);
 
 // The daily challenge (daily.js): a boss of Act I, or the first one, with one special rule.
 export function actOfDay({ boss, twists, seed }) {

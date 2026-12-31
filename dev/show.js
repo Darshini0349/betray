@@ -4,6 +4,7 @@
 //   S.start(1); S.until((d) => d.state.result === 'grab'); await S.D.shotFull('acts/grab');
 //   S.play(1)   // the whole act, won
 //   S.start(1, { boss: 'twins' }); S.play(1)   // Act I against another boss
+//   S.start(2, { rank: 2 })                    // The Chase, fight II. Fight III: also bosses: { chase: { rank: 2 } }
 
 import { createDriver } from './drive.js';
 
@@ -64,7 +65,9 @@ export function createShow(A) {
         else if (s.phase === 'last' && s.t > 0.5) key(other(['up', 'left', 'right', 'down'], s.guess));
       } else if (act === 2) {
         const left = s.clock - s.t;
-        if (s.phase === 'come' && !s.way && (lie ? left < 0.7 : left <= s.window * 0.5)) key(lie ? other(['left', 'right', 'up'], s.guess) : s.guess);
+        const free = ['left', 'right', 'up'].find((m) => !s.claws.includes(m) && m !== s.closed);
+        const away = lie && free;
+        if (s.phase === 'come' && !s.way && (away ? left < 0.7 : left <= s.window * 0.5)) key(away ? free : s.guess);
         else if (s.phase === 'leap' && left <= s.window * 0.5) key('up');
       } else {
         const go = (m) => {

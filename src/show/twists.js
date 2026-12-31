@@ -1,7 +1,7 @@
 // SPECIAL RULES that make a boss of Act I harder. Fights II and III have them, and the daily challenge.
 // A twist changes what you have to do, not only how fast. You can always see it, and the boss still never
-// knows your move before you make it. What a twist does in a fight: claw.js (the numbers are here) and
-// minds.js (the second claw).
+// knows your move before you make it. What a twist does in a fight: claw.js (the numbers are here),
+// minds.js (the second claw) and chase.js (Act II: pair and gap).
 //
 //   name   on the cards     line   in one sentence     note   the first line of HOW TO PLAY
 
@@ -40,6 +40,17 @@ export const TWISTS = {
     line: (they) => `Everything hurts more: you, and ${they ? 'them' : 'it'}.`,
     note: (they) => `Everything hurts more: you, and ${they ? 'them' : 'it'}.`,
   },
+  // Act II
+  pair: {
+    name: 'TWO CLAWS',
+    line: () => 'When it’s sure, only one way is free.',
+    note: () => 'When it’s sure of you, it throws two claws. Only one way is free: take it.',
+  },
+  gap: {
+    name: 'BROKEN ROOF',
+    line: () => 'Way closed? Slip under a claw.',
+    note: () => 'Is a way closed? Then don’t lie: go under a claw at the last moment.',
+  },
 };
 
 // Which ones make sense for whom. (The Conductor's claw already shows that it's sure, so hiding the
@@ -51,12 +62,13 @@ export const FITS = {
   twins: ['thirsty', 'swift', 'glass'],
 };
 
-// Fights I, II and III against the other bosses of Act I.
+// Fights I, II and III: against the other bosses of Act I, and on the roofs of Act II.
 export const LAST_RANK = 3;
 const RANKS = {
   conductor: [[], ['guard'], ['guard', 'thirsty']],
   actor: [[], ['blind'], ['blind', 'thirsty']],
   twins: [[], ['thirsty'], ['thirsty', 'swift']],
+  chase: [[], ['pair'], ['pair', 'gap']],
 };
 export const twistsOf = (boss, rank = 1) => RANKS[boss]?.[rank - 1] ?? [];
 export const twistNames = (twists) => twists.map((t) => TWISTS[t].name).join(' + ');

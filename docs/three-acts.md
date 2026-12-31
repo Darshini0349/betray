@@ -137,8 +137,8 @@ Only the last fight is kept, until the game is closed; it is not in the save. It
 
 All three open once Act I is won, on the card behind PLAY.
 
-**Fights I, II and III.** Each other boss of Act I has three. II opens when you win I, III when you win II. The harder ones add
-a rule that changes what you do (`src/show/twists.js`); the boss still never knows your move before you make it:
+**Fights I, II and III.** Each other boss of Act I has three, and so does Act II (its fight I is the one in the story).
+II opens when you win I, III when you win II. The harder ones add a rule that changes what you do (`src/show/twists.js`); the boss still never knows your move before you make it:
 
 | Rule | What it does | Where |
 | --- | --- | --- |
@@ -147,6 +147,8 @@ a rule that changes what you do (`src/show/twists.js`); the boss still never kno
 | THIRSTY | a hit heals it 1, a real mistake 8 | Conductor III, Actor III, Twins II, III |
 | FAST HANDS | x0.8 the time to choose | Twins III |
 | GLASS | everything hurts x1.5, you and it | only in the daily |
+| TWO CLAWS | when it's sure, claws at the way it expects and the next best one: one way is free | Chase II, III |
+| BROKEN ROOF | 3 times in 10 a way is closed, and its claws take the other two: don't lie, slip under one | Chase III |
 
 200 games each (`node dev/rankBots.mjs`), slow and clumsy player / good player:
 
@@ -155,9 +157,13 @@ a rule that changes what you do (`src/show/twists.js`); the boss still never kno
 | The Conductor | 87% / 98% | 83% / 99% | 47% / 84% |
 | The Actor | 67% / 100% | 62% / 100% | 39% / 100% |
 | The Twins | 81% / 100% | 63% / 100% | 65% / 97% |
+| The Chase | 80% / 100% | 50% / 100% | 25% / 100% |
 
 Bots see a free spot at once and don't feel time pressure, so SECOND CLAW and FAST HANDS are harder for people than these numbers.
 The first THIRSTY healed 3 for every hit: even a perfect player won 0 to 2%. A test keeps every fight winnable.
+The first BROKEN ROOF had one claw next to the closed way, so one way was still free: III was no harder than II (48% and 51%).
+On the roofs the slow player sometimes sees only the first claw. How often (20%) is a guess. With all the help of fair
+difficulty they win II 97% and III 92% of the time. The Mirror has no harder fights yet, and the daily is only Act I.
 
 **Powers** (`powers.js`). Beating a boss gives you its power. You take one into a fight, in any act, and use it once with the
 button bottom left or Space. Win that boss's fight II, and you can use it twice.
