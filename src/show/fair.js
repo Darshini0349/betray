@@ -55,10 +55,12 @@ export function measure(s) {
 // used: the level this fight was played at. slower: the player had pressed SLOWER.
 export function afterFight(run, s, { used, slower = false }) {
   const { form } = measure(s);
+  // Not measured yet: the level it was played at. (A win has just set the losses in a row back to 0.)
+  const before = Number.isFinite(run.level) ? levelOf(run) : used;
   let level;
   if (!s.won) level = used - mix(FAIR.down[1], FAIR.down[0], form); // never harder after a loss
-  else if (slower) level = levelOf(run); // won with extra help: stay here first
-  else level = Math.max(levelOf(run), used + mix(FAIR.up[0], FAIR.up[1], (form - 0.45) / 0.35)); // never easier after a win
+  else if (slower) level = before; // won with extra help: stay here first
+  else level = Math.max(before, used + mix(FAIR.up[0], FAIR.up[1], (form - 0.45) / 0.35)); // never easier after a win
   return { ...run, level: Math.round(Math.max(-1, Math.min(1, level)) * 100) / 100 };
 }
 

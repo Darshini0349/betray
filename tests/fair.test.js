@@ -221,6 +221,15 @@ describe('how the level moves', () => {
     expect(levelOf({ ...freshRun(), lost: { 1: 5 }, level: 0.1 })).toBe(0.1); // measured since
   });
 
+  it('who lost a lot before this existed keeps that help after the first win: one small step, no jump', () => {
+    const old = { ...freshRun(), tries: { 1: 7 }, lost: { 1: 7 } }; // never measured
+    const used = levelFor(old, { act: 1 });
+    expect(used).toBe(-1);
+    const won = afterAct(old, 1, perfect); // (this sets the losses in a row back to 0)
+    expect(afterFight(won, perfect, { used }).level).toBeCloseTo(-1 + FAIR.up[1]);
+    expect(afterFight(won, perfect, { used, slower: true }).level).toBe(-1);
+  });
+
   it('a win with SLOWER pressed does not take the help away', () => {
     const run = { ...freshRun(), tries: { 1: 3 }, level: -0.5 };
     expect(afterFight(run, perfect, { used: -0.5, slower: true }).level).toBe(-0.5);
