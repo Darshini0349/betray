@@ -256,6 +256,7 @@ describe('the words on the card', () => {
     expect(shadow['You lie']).toBe('never');
     expect(shadow).not.toHaveProperty('Your lies mostly go');
     expect(shadow['Your pattern']).toBe('none');
+    expect(said(`1${'r'.repeat(12)}U${'r'.repeat(12)}`)['You lie']).toBe('almost never');
     expect(said('3lrulrulrulrulru')).not.toHaveProperty('You change direction');
     const clock = said('1rrLrrLrrLrrLrrL');
     expect(clock['Your lies mostly go']).toBe('LEFT');

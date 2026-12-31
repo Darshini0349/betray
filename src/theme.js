@@ -28,6 +28,11 @@ export const theme = {
     ink: '#1a0508',
     blood: '#c22c41',
     pulse: '#780a18', // low-HP heartbeat at the screen edges
+    // The chart of the fight report, on the bone card. Checked: the first two also differ for colour-blind
+    // eyes, and each has its own shape. calm is the quiet rest.
+    chartLie: '#a86c00',
+    chartMiss: '#a3142c',
+    chartCalm: '#a59a8b',
   },
 
   // Both fonts are bundled (npm @fontsource, OFL licence): nothing loads from the web.

@@ -118,11 +118,27 @@ The card after a fight and the acts card say "You play like THE FOX". WHY? shows
 It only watches: no boss and no rule reads it. Moves the live help told you to make don't count, and Act III doesn't
 either, because there you hold the claw. `node dev/typeBots.mjs` shows what it makes of the test players.
 
+## The fight report
+
+Every fight also writes down each turn: where it waited, how sure it was, where you went and what that cost
+(`state.log`, written by `note` in `shared.js`). `src/show/report.js` counts it afterwards, `reportCard.js` shows it:
+
+- how often it guessed you (only moves it had a guess for; the Actor's fake claw is right when you run)
+- how many lies worked, of how many tries, and the hardest one
+- the fight move by move: a bar per turn, higher when it was surer. Touch a bar, or use the arrow keys, to read that move
+- where it expected you, and what cost you the most health
+
+In Act III you are the hunter, so it shows your hits and where the mask hid. REPORT is on the cards after a fight, on the
+acts card and the end card; after a won act it is a button in the corner of the scene, and the scene waits.
+Only the last fight is kept, until the game is closed; it is not in the save. It only watches: no rule reads it.
+`node dev/reportBots.mjs` prints the reports of a few test players.
+
 ## Where things are
 
 - `src/show/`: the rules (`claw.js`, `chase.js`, `mirror.js`), the stages (`...View.js`), the words (`acts.js`), the screen that
   plays them, the scenes, the end card, INVITE FRIENDS and the progress (`run.js`).
-- `fair.js` (fair difficulty), `profile.js` and `profileCard.js` (what kind of player you are).
+- `fair.js` (fair difficulty), `profile.js` and `profileCard.js` (what kind of player you are), `report.js` and
+  `reportCard.js` (the fight report).
 - `minds.js` (how each boss of Act I thinks and attacks) and `bosses.js` (their faces, colours and words).
 - `tests/show.test.js`, `tests/bosses.test.js`, `dev/show.js` (plays by itself, takes pictures), `http://localhost:5530/?act=2`,
   `http://localhost:5530/?boss=actor` (also `conductor`, `twins`).

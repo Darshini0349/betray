@@ -8,10 +8,10 @@ import { openDialog } from '../ui/dialog.js';
 import { drawMask } from '../render/mask.js';
 import { paletteFor } from '../theme.js';
 import { getAct } from './acts.js';
-import { analyse, inTen, TYPES, WAYS } from './profile.js';
+import { analyse, inTen, LIMITS, TYPES, WAYS } from './profile.js';
 import { readRun } from './run.js';
 
-const NAMES = { left: 'LEFT', up: 'UP', right: 'RIGHT', down: 'DOWN' };
+export const NAMES = { left: 'LEFT', up: 'UP', right: 'RIGHT', down: 'DOWN' };
 const TURN = { up: 0, right: 90, down: 180, left: 270 };
 const FACES = {
   shadow: { squint: 0.85, smirk: 0, gazeY: 0.6 },
@@ -22,7 +22,7 @@ const FACES = {
   fox: { squint: 0.5, smirk: 0.9, gazeX: -0.7, tilt: 0.07 },
 };
 
-const arrow = (way) => `<svg class="way" viewBox="0 0 16 16" aria-hidden="true" style="transform:rotate(${TURN[way]}deg)"><path d="M8 1.5 14 8.5H10.3V14.5H5.7V8.5H2Z"/></svg>`;
+export const arrow = (way) => `<svg class="way" viewBox="0 0 16 16" aria-hidden="true" style="transform:rotate(${TURN[way]}deg)"><path d="M8 1.5 14 8.5H10.3V14.5H5.7V8.5H2Z"/></svg>`;
 
 // When a player lies, in plain words.
 export function afterMoves(wait) {
@@ -32,12 +32,12 @@ export function afterMoves(wait) {
 
 // [what, answer (HTML)]: only what it really knows.
 export function facts(seen) {
-  const { switches, wait, lieWay, early, pattern } = seen;
+  const { switches, tries, wait, lieWay, early, pattern } = seen;
   const list = [];
   if (switches !== null) list.push(['You change direction', inTen(switches)]);
   if (wait === null) list.push(['You lie', 'never']);
   else {
-    list.push(['You lie', afterMoves(wait)]);
+    list.push(['You lie', tries < LIMITS.shadow ? 'almost never' : afterMoves(wait)]);
     if (lieWay) list.push(['Your lies mostly go', NAMES[lieWay.way]]);
     if (early >= 0.25) list.push(['Lies that came too early', inTen(early)]);
   }

@@ -76,6 +76,7 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
         s.phase = 'done';
       } else {
         core.hurt(R.hit, { spot: dir, why: 'last' });
+        core.note({ way: dir, last: true });
         if (!s.over) core.recover(R.last.back);
         rest('hurt');
       }
@@ -94,6 +95,7 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
     s.spot = dir;
     s.moves[dir] += 1;
     rest(strike(dir));
+    core.note({ way: dir, claws: s.claws, sure: s.sure, fake: s.fake, result: s.result });
     mind.learn(dir, s.result);
   }
 
@@ -130,6 +132,7 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
     s.t += dt;
     if (s.phase === 'choose' && s.t >= s.clock) {
       core.hurt(R.slow, { spot: null, why: 'slow' });
+      core.note({ claws: s.claws, sure: s.sure, fake: s.fake, result: 'hurt' });
       rest('hurt');
     } else if (s.phase === 'last') {
       s.swapIn -= dt;
@@ -141,6 +144,7 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
       }
       if (s.t >= s.clock) {
         core.hurt(R.slow, { spot: null, why: 'slow' });
+        core.note({ last: true });
         if (!s.over) core.recover(R.last.back);
         rest('hurt');
       }

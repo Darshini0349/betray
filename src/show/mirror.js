@@ -6,7 +6,7 @@
 // When it's angry it makes false reflections. Only the real one has the crack you made.
 
 import { createRng, randomSeed } from '../engine/rng.js';
-import { createCore, mix } from './shared.js';
+import { createCore, mix, POT_MAX } from './shared.js';
 
 export const MIRRORS = ['left', 'up', 'right'];
 
@@ -97,6 +97,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
         s.phase = 'done';
       } else {
         core.hurt(MIRROR.missed, { why: 'wrong', spot: m });
+        core.note({ way: m, last: true });
         if (!s.over) core.recover(MIRROR.last.back);
         rest('hurt');
       }
@@ -126,6 +127,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
       return;
     }
     core.trick();
+    const turn = { way: m, claws: [s.at], sure: s.pot / POT_MAX };
     const brave = s.burst - s.held <= MIRROR.warn * slow; // the mirror was already cracking
     if (m === s.at && s.leaping <= 0) {
       if (brave) core.close({ spot: m });
@@ -138,6 +140,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
       core.hurt(MIRROR.missed, { why: 'missed', spot: m });
       rest('hurt');
     }
+    core.note({ ...turn, result: s.result });
   }
 
   function restless(dt) {
@@ -170,17 +173,21 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
         core.say('warn', { spot: s.aim });
       }
       if (s.held >= s.burst) {
+        const sure = s.pot / POT_MAX;
         core.hurt(MIRROR.bursts, { why: 'burst', spot: s.aim });
+        core.note({ claws: [s.at], sure, result: 'hurt' });
         rest('hurt');
       }
     } else if (s.phase === 'wait') {
       restless(dt);
       if (s.t >= MIRROR.idle[s.stage] * slow) {
         core.hurt(MIRROR.waits, { why: 'slow' });
+        core.note({ claws: [s.at], sure: s.pot / POT_MAX, result: 'hurt' });
         rest('hurt');
       }
     } else if (s.phase === 'last' && s.t >= MIRROR.last.clock * slow) {
       core.hurt(MIRROR.missed, { why: 'slow' });
+      core.note({ last: true });
       if (!s.over) core.recover(MIRROR.last.back);
       rest('hurt');
     } else if (s.phase === 'rest' && s.t >= MIRROR.rest) {

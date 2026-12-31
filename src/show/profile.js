@@ -143,7 +143,7 @@ export function analyse(diary) {
 }
 
 // The first one that fits. Every line can be seen in the numbers above.
-const LIMITS = { clock: 0.75, wind: 0.55, shadow: 0.12, spark: 0.4, spider: 2.5 };
+export const LIMITS = { clock: 0.75, wind: 0.55, shadow: 0.12, spark: 0.4, spider: 2.5 };
 function kindOf({ restless, tries, early, patience, pattern }) {
   if (pattern?.share >= LIMITS.clock && tries >= LIMITS.shadow) return 'clock';
   if (restless === null ? !pattern : restless >= LIMITS.wind) return 'wind'; // (null: only the Conductor, who wants a pattern)

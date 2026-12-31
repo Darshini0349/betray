@@ -2,6 +2,7 @@
 //   after Act I     its mask is cracked. It tears itself off the stage and runs: Act II
 //   after Act II    you both fall through a glass roof. Its mask comes off: Act III
 //   after Act III   you put on the mask. THE END
+// FIGHT REPORT in the corner opens the report of the fight you just won. The scene waits for it.
 
 import { createTheatre } from '../render/theatre.js';
 import { drawMask, makeCrack, drawYourFace } from '../render/mask.js';
@@ -11,6 +12,7 @@ import { createEffects } from '../render/effects.js';
 import { endingLayout } from '../ui/endingScreen.js';
 import { paletteFor, theme, alpha } from '../theme.js';
 import { getAct } from './acts.js';
+import { openReport } from './reportCard.js';
 import { clamp01, crackSeed } from './shared.js';
 
 const easeIO = (t) => t * t * (3 - 2 * t);
@@ -43,7 +45,25 @@ export function createStoryScreen(app, { after }) {
     left = true;
     app.go(...scene.next);
   }
-  const skip = () => time > 0.5 && leave(); // (not the last key of the act)
+  const skip = () => time > 0.5 && !card && document.activeElement !== report && leave(); // (not the last key of the act)
+
+  let card = null;
+  const report = document.createElement('button');
+  report.type = 'button';
+  report.className = 'btn-ghost corner-btn story-report';
+  report.textContent = 'FIGHT REPORT';
+  report.hidden = !app.lastFight;
+  report.addEventListener('click', () => {
+    if (left) return;
+    app.audio.play('click');
+    card = openReport(app, {
+      onClose() {
+        card = null;
+        report.blur(); // the next key goes on with the story
+      },
+    });
+  });
+  app.ui.appendChild(report);
   const offAny = app.input.onAny(skip);
   const onKey = (e) => {
     if (!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.code !== 'Tab') skip();
@@ -150,6 +170,7 @@ export function createStoryScreen(app, { after }) {
 
   return {
     update(dt) {
+      if (card) return;
       time += dt;
       theatre.update(dt);
       fx.update(dt);
@@ -221,6 +242,8 @@ export function createStoryScreen(app, { after }) {
       offAny();
       window.removeEventListener('keydown', onKey);
       said.remove();
+      card?.close();
+      report.remove();
     },
   };
 }

@@ -6,7 +6,7 @@ import { drawMask } from '../render/mask.js';
 import { paletteFor } from '../theme.js';
 import { acts } from './acts.js';
 import { bosses } from './bosses.js';
-import { profileLine } from './profileCard.js';
+import { fightLines } from './reportCard.js';
 import { bossesOpen, bossRun, isOpen, LAST_ACT, readRun } from './run.js';
 
 const ROMAN = ['', 'I', 'II', 'III'];
@@ -43,8 +43,8 @@ export function openActs(app, { onClose } = {}) {
       }
     },
   });
-  const you = profileLine(app);
-  if (you) dlg.el.appendChild(you);
+  const lines = fightLines(app, { last: true });
+  if (lines) dlg.el.appendChild(lines);
   for (const b of dlg.el.querySelectorAll('.act-row')) {
     b.addEventListener('click', () => {
       app.audio.play('click');

@@ -88,6 +88,7 @@ export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = 
 
   function miss(why) {
     core.hurt(CHASE.crash, { why });
+    core.note({ last: true });
     if (!s.over) core.recover(CHASE.last.back);
     rest('hurt');
   }
@@ -97,6 +98,7 @@ export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = 
     const { way, guess, sure } = s;
     if (!way) {
       core.hurt(CHASE.crash, { why: 'crash' });
+      core.note({ claws: [guess], sure, result: 'hurt' });
       rest('hurt');
       return;
     }
@@ -116,6 +118,7 @@ export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = 
       core.say('safe', { spot: way });
       rest('safe');
     }
+    core.note({ way, claws: [guess], sure, result: s.result });
     if (!s.over && s.shard === way && s.result !== 'hurt' && !s.last) {
       s.boss = Math.max(1, s.boss - CHASE.shard);
       core.say('shard', { spot: way });
