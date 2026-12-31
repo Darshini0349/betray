@@ -1,5 +1,6 @@
 // Wires everything together and runs the frame loop.
 // Screens: title -> act I -> story -> act II -> story -> act III -> story -> final (src/show).
+//          title -> duel: two friends on two phones (src/duel).
 // app.go(name, params) closes the curtains, swaps the screen while they're shut, and opens them.
 // A screen is: create(app, params) -> { update(dt), draw(ctx), exit(), tapOrigin?(), debug?() }
 
@@ -14,12 +15,14 @@ import { createTitleScreen } from './titleScreen.js';
 import { createShowScreen } from '../show/showScreen.js';
 import { createStoryScreen } from '../show/storyScreen.js';
 import { createFinalScreen } from '../show/finalScreen.js';
+import { createDuelScreen } from '../duel/duelScreen.js';
 
 const SCREENS = {
   title: createTitleScreen,
   act: createShowScreen,
   story: createStoryScreen,
   final: createFinalScreen,
+  duel: createDuelScreen,
 };
 
 const MAX_DT = 1 / 20; // after a tab switch, don't jump the game forward

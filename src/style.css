@@ -1172,6 +1172,96 @@ button {
   }
 }
 
+/* ---- Play a friend (src/duel) ---- */
+.duel-btn {
+  color: var(--ink);
+}
+.duel-btn::before,
+.duel-btn:hover::before {
+  background: var(--brass);
+  border-color: var(--brass);
+}
+.sheet.duel {
+  width: min(94vw, 420px);
+}
+.sheet.duel .sheet-title {
+  font-size: clamp(26px, 7.6vw, 32px);
+  line-height: 1.05;
+  margin-bottom: var(--space-s);
+}
+.sheet.duel .sheet-help {
+  margin-top: 0;
+  font-size: 16px;
+}
+.sheet.duel .btn {
+  width: 100%;
+  margin-top: var(--space-m);
+  padding-inline: var(--space-s);
+}
+.duel-link {
+  font-size: 14px;
+  text-align: center;
+  word-break: break-all;
+}
+.duel-wait {
+  min-height: 1.4em;
+  margin: var(--space-m) 0 0;
+  font: 700 16px/1.4 var(--font-body);
+}
+.duel-how {
+  margin: var(--space-m) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font: 400 15px/1.35 var(--font-body);
+}
+.duel-how li {
+  display: flex;
+  gap: var(--space-s);
+  margin-top: 6px;
+}
+.duel-how b {
+  font: 900 16px/1.25 var(--font-display);
+}
+.duel-wins {
+  margin: var(--space-s) 0 0;
+  font: 400 15px/1.3 var(--font-body);
+}
+.duel-card .btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+@media (max-height: 460px) {
+  .sheet.duel {
+    width: min(94vw, 600px);
+    padding: var(--space-m);
+  }
+  .sheet.duel .sheet-title {
+    font-size: 24px;
+    margin-bottom: 4px;
+  }
+  .sheet.duel .sheet-help {
+    font-size: 15px;
+  }
+  .sheet.duel .btn {
+    min-height: 44px;
+    margin-top: var(--space-s);
+    padding-block: 0;
+  }
+  .duel-link {
+    height: 32px;
+    margin-top: var(--space-s);
+    padding: 5px;
+  }
+  .duel-wait,
+  .duel-how {
+    margin-top: 6px;
+  }
+  .duel-how li {
+    margin-top: 2px;
+  }
+}
+
 /* ---- Login and account (src/account) ---- */
 .corner-row {
   position: absolute;

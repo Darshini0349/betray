@@ -9,6 +9,7 @@ import { applyThemeToCss } from './theme.js';
 import { createApp } from './ui/app.js';
 import { getAct } from './show/acts.js';
 import { watchInstall } from './ui/install.js';
+import { invitedTo } from './duel/session.js';
 
 applyThemeToCss();
 watchInstall(); // before anything else: the browser offers its install window only once
@@ -25,6 +26,9 @@ document.fonts?.load(`700 32px Cinzel`);
 document.fonts?.load(`900 32px Cinzel`);
 document.fonts?.load(`600 16px Inter`);
 document.fonts?.load(`700 16px Inter`);
+
+// A friend's link pasted into a game that's already open.
+window.addEventListener('hashchange', () => invitedTo() && game.app.go('title'));
 
 // Handy for poking at the game from the browser console.
 window.__betray = game.app;

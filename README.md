@@ -32,15 +32,20 @@ One boss, three acts, one story. In each act it shows where it thinks you'll go,
 
 | Act | What you do | Keys | Phone |
 | --- | --- | --- | --- |
-| I. The Claw | go where the claw waits, jump out when the ring turns gold | arrows or WASD, any key to jump out | tap or swipe, tap to jump out |
+| I. The Claw | go where the claw waits (a small hit, it learns you), then somewhere else when it's sure | arrows, WASD or a click | tap or swipe |
 | II. The Chase | dodge the chimneys: go its way at the last moment | left, right, up to jump | swipe left, right or up |
 | III. The Mirror | you hold the claw: hold an empty mirror, move to the one it hides in, let go | hold an arrow, press another, let go | press, slide, let go |
 
-Every close call makes your next lie stronger, up to x5. When it's sure of you, do something else: that's the lie, and
+Going along with it makes your next lie stronger, up to x5. When it's sure of you, do something else: that's the lie, and
 it hurts. If it gets you, the lie is weak again. Esc or P pauses.
 
 A note explains each act, and the first try has live help that stops time. After two losses in a row the game offers a
 slower speed. More in `docs/three-acts.md`.
+
+## Play a friend
+
+PLAY A FRIEND makes a link. Send it; when your friend opens it you play each other, each on your own phone. One of you
+is the Hand, the other one runs. No account needed. How it works and what it can't do: `docs/play-a-friend.md`.
 
 ## Login and the list of players
 

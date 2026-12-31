@@ -1,5 +1,5 @@
 // Title: the mask fills the stage and its eyes follow your pointer. One button: PLAY.
-// Enter or Space also plays. Under it: INVITE FRIENDS. After Act I, PLAY shows the three acts first.
+// Enter or Space also plays. Under it: PLAY A FRIEND and INVITE FRIENDS. After Act I, PLAY shows the three acts first.
 // When you stop moving, it narrows its eyes and keeps watching.
 
 import { createTheatre } from '../render/theatre.js';
@@ -9,6 +9,8 @@ import { theme, paletteFor } from '../theme.js';
 import { getAct } from '../show/acts.js';
 import { openActs } from '../show/actsCard.js';
 import { createInviteButton } from '../show/invite.js';
+import { openJoin, openLobby } from '../duel/lobbyCard.js';
+import { canPlayFriends, invitedTo, keptRoom } from '../duel/session.js';
 import { readRun } from '../show/run.js';
 import { openSettings } from './settings.js';
 import { createInstallButton } from './install.js';
@@ -20,13 +22,15 @@ const smooth = (cur, target, dt, speed) => cur + (target - cur) * (1 - Math.exp(
 
 // Stacked top to bottom: mask, title, kicker, PLAY. The mask shrinks if the screen is short
 // (a phone held sideways) so the button always fits.
-export function titleLayout(w, h) {
+// rows: how many lines of small buttons go under PLAY (side by side on a phone held sideways).
+export function titleLayout(w, h, { rows = 1 } = {}) {
   const tall = h > w * 1.15;
+  const beside = rows > 1 && !tall && h < 520;
   const titleSize = tall ? Math.min(w * 0.17, 72) : clamp(h * 0.1, 40, 104);
   const t1 = titleSize * 0.45; // mask bottom -> title centre
   const t2 = titleSize * 0.88; // title -> kicker
   const t3 = Math.max(52, h * 0.075); // kicker -> PLAY centre
-  const t4 = 30 + 64; // half the button + INVITE FRIENDS
+  const t4 = 30 + 64 + (rows > 1 && !beside ? 52 : 0); // half the button + the small buttons
   const top = tall ? Math.min(48, h * 0.065) : Math.max(44, h * 0.065);
   const room = h - top - (t1 + t2 + t3 + t4);
   const r = Math.max(30, Math.min(tall ? Math.min(h * 0.27, w * 0.5) : Math.min(h * 0.3, w * 0.3), room / 2));
@@ -46,6 +50,7 @@ export function titleLayout(w, h) {
     beamHalf: r * 1.5,
     title: { y: titleY, size: titleSize, kicker: tall ? 12 : 14 },
     play: { y: playY },
+    under: { y: playY + 44, beside },
   };
 }
 
@@ -75,6 +80,16 @@ export function createTitleScreen(app, { login = 0 } = {}) {
   const accountBtn = createAccountButton(app, corner);
   const install = createInstallButton(app);
   const invite = createInviteButton(app);
+  const duel = document.createElement('button');
+  duel.type = 'button';
+  duel.className = 'btn-ghost corner-btn share-btn under invite-btn duel-btn';
+  duel.textContent = 'PLAY A FRIEND';
+  duel.addEventListener('click', () => {
+    app.audio.play('click');
+    if (!card) card = openLobby(app, { onClose: () => (card = null) });
+  });
+  const friends = canPlayFriends();
+  if (friends) app.ui.insertBefore(duel, invite.el);
   play.focus({ preventScroll: true });
 
   const pose = { gazeX: 0, gazeY: 0, squint: 0.2, smirk: 0 };
@@ -90,7 +105,11 @@ export function createTitleScreen(app, { login = 0 } = {}) {
   };
   let card = null;
   play.addEventListener('click', go);
-  if (login) {
+  const invited = invitedTo();
+  const kept = friends && keptRoom();
+  if (invited) card = openJoin(app, { code: invited, onClose: () => (card = null) });
+  else if (kept) card = openLobby(app, { room: kept, onClose: () => (card = null) }); // the phone reloaded the page
+  else if (login) {
     card = openLogin(app, { act: login, onDone: () => app.go('act', { act: login }), onClose: () => (card = null) });
   }
   for (const [ev, v] of [
@@ -117,14 +136,18 @@ export function createTitleScreen(app, { login = 0 } = {}) {
   window.addEventListener('pointerdown', onMove);
   window.addEventListener('keydown', onKey);
 
-  const layout = () => titleLayout(app.stage.width, app.stage.height);
+  const layout = () => titleLayout(app.stage.width, app.stage.height, { rows: friends ? 2 : 1 });
   let placed = '';
   function place(L) {
     const key = `${L.w}x${L.h}`;
     if (key === placed) return;
     placed = key;
     el.style.top = `${L.play.y}px`;
-    invite.el.style.top = `${L.play.y + 44}px`;
+    const { y, beside } = L.under;
+    duel.style.top = `${y}px`;
+    invite.el.style.top = `${friends && !beside ? y + 52 : y}px`;
+    duel.style.left = beside ? 'calc(50% - 121px)' : '';
+    invite.el.style.left = beside ? 'calc(50% + 121px)' : '';
   }
 
   return {
@@ -189,6 +212,7 @@ export function createTitleScreen(app, { login = 0 } = {}) {
       accountBtn.remove();
       install.remove();
       invite.remove();
+      duel.remove();
       card?.close();
     },
   };
