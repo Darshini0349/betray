@@ -44,8 +44,8 @@ export const theme = {
     impact: 0.09, // seconds into the strike when the hit lands
     resolve: 0.44, // key press -> next guess. Betrayal adds its freeze (0.10-0.24s): max ~0.68s
     dash: 0.05, // your move takes 50ms
-    curtainClose: 0.18, // curtains between screens: close + open = 0.38s
-    curtainOpen: 0.2,
+    curtainClose: 0.1, // curtains between screens: close + open = 0.24s
+    curtainOpen: 0.14,
     teachTick: 5, // Act VII's first fight: the clock while a hint tells you to wait for the tick (its middle)
     swap: 1.15, // Act IX: the clock waits while it changes masks
     slowTimer: 1.5, // "Slower timer" setting: this much more time to dodge

@@ -1,4 +1,4 @@
-// Velvet curtains that close and open between screens (0.38s in all, from theme.timing).
+// Velvet curtains that close and open between screens (0.24s in all, from theme.timing).
 // They are a DOM layer above everything, so they also cover the HTML cards.
 // The game loop drives them (update(dt)), not CSS timers, so they pause and step with the game.
 // With reduced motion they fade instead of sliding.

@@ -20,7 +20,7 @@ export const MIRROR = {
   burst: [1.9, 3.1], // the mirror breaks somewhere in here
   warn: 0.5, // it cracks this long before
   idle: [3.2, 2.7, 2.3], // seconds you may wait before it comes for you
-  rest: 0.55,
+  rest: 0.3, // the pause after each strike
   missed: 15,
   fake: 13,
   bursts: 17,

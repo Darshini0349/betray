@@ -12,7 +12,7 @@ export const CLAW = {
   shut: [0.95, 0.6], // seconds until the claw shuts on you: when it's unsure, when it's sure
   pace: [1, 0.84, 0.7], // ... and faster when it's angry
   window: [0.34, 0.22], // the last moment: how long before the claw shuts a jump counts as close
-  beat: 0.5, // the pause after each turn
+  beat: 0.25, // the pause after each turn: long enough that a double click can't choose for you
   hit: 18,
   unsure: 9, // you ran before it was sure
   slow: 14, // you didn't choose

@@ -98,12 +98,12 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
   const playing = () => phase === 'play' && !paused && !banner && !app.changing;
 
   function begin() {
-    if (phase !== 'intro' || phaseTime < 0.35 || paused) return;
+    if (phase !== 'intro' || phaseTime < 0.2 || paused) return; // (a double click on PLAY must not close the note)
     note?.remove();
     note = null;
     phase = 'play';
     phaseTime = 0;
-    freeze = 0.25;
+    freeze = 0.12;
   }
 
   let ate = false; // a direction was used this frame, so the same press isn't used twice
@@ -127,6 +127,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
     if (!playing() || act.holds || e.pointerType === 'mouse') return;
     if (s.phase === 'inside' || s.phase === 'leap') {
       ate = true;
+      app.input.spend();
       game.press(s.phase === 'leap' ? 'up' : null);
       react();
     }
@@ -159,6 +160,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
   const at = (e) => view.pick?.(e.clientX, e.clientY, layout());
   const onHoldDown = (e) => {
     if (!act.holds || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (phase === 'play' && phaseTime === 0) return; // this same press just closed the note
     finger = e.pointerId;
     aimAt(at(e));
   };
@@ -406,7 +408,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
         if (slowFor <= 0) tempo = 1;
       }
       let gdt = 0;
-      if (phase === 'ready' && phaseTime > theme.timing.curtainOpen + 0.15) {
+      if (phase === 'ready' && phaseTime > theme.timing.curtainOpen + 0.08) {
         phase = 'play';
         phaseTime = 0;
       }

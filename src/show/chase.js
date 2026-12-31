@@ -12,7 +12,7 @@ export const WAYS = ['left', 'right', 'up'];
 
 export const CHASE = {
   lead: [1.75, 1.4, 1.12], // seconds from seeing a chimney to reaching it, per stage
-  gap: [0.5, 0.36, 0.24], // seconds of free running between two
+  gap: [0.3, 0.26, 0.22], // seconds of free running between two
   window: [0.38, 0.27], // the last moment (unsure, sure)
   crash: 20, // you ran into the chimney
   caught: 17, // you turned too early, into the claw

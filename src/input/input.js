@@ -49,6 +49,11 @@ export function createInput(surface, { tapOrigin } = {}) {
 
   function onPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // A mouse doesn't swipe, so its press counts at once. (A finger's may still become a swipe.)
+    if (e.pointerType === 'mouse') {
+      tap(e);
+      return;
+    }
     swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, fired: false };
     // keep the swipe even if the finger slides over a button or off the edge
     try {
@@ -73,8 +78,11 @@ export function createInput(surface, { tapOrigin } = {}) {
     if (!swipe || swipe.id !== e.pointerId) return;
     const wasSwipe = swipe.fired;
     swipe = null;
-    if (wasSwipe) return;
-    // A plain tap: dodge toward where you tapped, measured from the player's spot.
+    if (!wasSwipe) tap(e);
+  }
+
+  // A plain tap: dodge toward where you tapped, measured from the player's spot.
+  function tap(e) {
     const origin = tapOrigin?.();
     if (origin) {
       const dx = e.clientX - origin.x;
@@ -91,6 +99,10 @@ export function createInput(surface, { tapOrigin } = {}) {
   surface.addEventListener('pointercancel', () => (swipe = null));
 
   return {
+    // This touch was used the moment it landed: lifting that finger must not count as another tap.
+    spend() {
+      swipe = null;
+    },
     onDirection(fn) {
       dirListeners.add(fn);
       return () => dirListeners.delete(fn);
