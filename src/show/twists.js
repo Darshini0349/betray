@@ -1,0 +1,62 @@
+// SPECIAL RULES that make a boss of Act I harder. Fights II and III have them, and the daily challenge.
+// A twist changes what you have to do, not only how fast. You can always see it, and the boss still never
+// knows your move before you make it. What a twist does in a fight: claw.js (the numbers are here) and
+// minds.js (the second claw).
+//
+//   name   on the cards     line   in one sentence     note   the first line of HOW TO PLAY
+
+export const TWIST = {
+  heal: [1, 8], // thirsty: health it gets back when it hits you, and when you make a real mistake
+  // (3 for every hit made it impossible, even for a perfect player: dev/rankBots.mjs)
+  swift: 0.8, // x the time to choose
+  glass: 1.5, // x everything that hurts, on both sides
+};
+
+const it = (they) => (they ? 'they' : 'it');
+
+export const TWISTS = {
+  guard: {
+    name: 'SECOND CLAW',
+    line: () => 'When it’s sure, a second claw guards another spot.',
+    note: () => 'When it’s sure, a second claw comes out. Lie where neither claw is.',
+  },
+  blind: {
+    name: 'NO METER',
+    line: () => 'It hides how sure it is. Watch its smile.',
+    note: () => 'It hides how sure it is. Watch its face: when it smiles, it’s sure of you.',
+  },
+  thirsty: {
+    name: 'THIRSTY',
+    line: (they) => `Every time ${it(they)} hit${they ? '' : 's'} you, ${it(they)} heal${they ? '' : 's'} a little.`,
+    note: (they) => `Every time ${it(they)} hit${they ? '' : 's'} you, ${it(they)} heal${they ? '' : 's'}. A mistake heals ${they ? 'them' : 'it'} a lot.`,
+  },
+  swift: {
+    name: 'FAST HANDS',
+    line: () => 'You have much less time to choose.',
+    note: () => 'You have much less time to choose.',
+  },
+  glass: {
+    name: 'GLASS',
+    line: (they) => `Everything hurts more: you, and ${they ? 'them' : 'it'}.`,
+    note: (they) => `Everything hurts more: you, and ${they ? 'them' : 'it'}.`,
+  },
+};
+
+// Which ones make sense for whom. (The Conductor's claw already shows that it's sure, so hiding the
+// meter would change nothing. The Twins have two claws, and the Actor's fake one must stay readable.)
+export const FITS = {
+  counter: ['guard', 'blind', 'thirsty', 'swift', 'glass'],
+  conductor: ['guard', 'thirsty', 'swift', 'glass'],
+  actor: ['blind', 'thirsty', 'swift', 'glass'],
+  twins: ['thirsty', 'swift', 'glass'],
+};
+
+// Fights I, II and III against the other bosses of Act I.
+export const LAST_RANK = 3;
+const RANKS = {
+  conductor: [[], ['guard'], ['guard', 'thirsty']],
+  actor: [[], ['blind'], ['blind', 'thirsty']],
+  twins: [[], ['thirsty'], ['thirsty', 'swift']],
+};
+export const twistsOf = (boss, rank = 1) => RANKS[boss]?.[rank - 1] ?? [];
+export const twistNames = (twists) => twists.map((t) => TWISTS[t].name).join(' + ');

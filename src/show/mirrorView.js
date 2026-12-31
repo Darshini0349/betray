@@ -4,7 +4,7 @@
 import { alpha, theme } from '../theme.js';
 import { drawPlayer } from '../render/player.js';
 import { drawClaw } from '../render/claw.js';
-import { clamp01 } from './shared.js';
+import { clamp01, SPARED } from './shared.js';
 import { shout } from './clawView.js';
 
 const ease = (cur, to, dt, speed) => cur + (to - cur) * (1 - Math.exp(-dt * speed));
@@ -91,7 +91,7 @@ export function createMirrorView(P, { act, habits }) {
       }
       bite = { spot: e.why === 'burst' ? spot : s.at, t: 0 };
       words({ missed: 'IT WASN’T THERE', fake: 'A FALSE ONE', burst: 'THE GLASS BROKE', slow: 'TOO SLOW', wrong: 'NOT THERE' }[e.why] ?? 'CAUGHT', P.bone, 0.95);
-      fx.popup(`−${e.amount}`, p.x, p.y - V.size, { size: V.size * 1.1, color: P.blood, stroke: P.night, weight: 700, life: 0.9 });
+      fx.popup(e.spared ? SPARED : `−${e.amount}`, p.x, p.y - V.size, { size: V.size * 1.1, color: P.blood, stroke: P.night, weight: 700, life: 0.9 });
     } else if (e.type === 'weak') words('HOLD LONGER', P.boneShade, 0.8);
     else if (e.type === 'warn') cracks[e.spot] = { t: 0, big: false, seed: s.lies * 5 + 2 };
     else if (e.type === 'angry') fx.shake(0.8);

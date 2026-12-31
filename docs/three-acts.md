@@ -133,10 +133,51 @@ acts card and the end card; after a won act it is a button in the corner of the 
 Only the last fight is kept, until the game is closed; it is not in the save. It only watches: no rule reads it.
 `node dev/reportBots.mjs` prints the reports of a few test players.
 
+## Reasons to play again
+
+All three open once Act I is won, on the card behind PLAY.
+
+**Fights I, II and III.** Each other boss of Act I has three. II opens when you win I, III when you win II. The harder ones add
+a rule that changes what you do (`src/show/twists.js`); the boss still never knows your move before you make it:
+
+| Rule | What it does | Where |
+| --- | --- | --- |
+| SECOND CLAW | when it's sure, a second claw guards the next best spot | Conductor II, III |
+| NO METER | it hides how sure it is; its smile tells you | Actor II, III |
+| THIRSTY | a hit heals it 1, a real mistake 8 | Conductor III, Actor III, Twins II, III |
+| FAST HANDS | x0.8 the time to choose | Twins III |
+| GLASS | everything hurts x1.5, you and it | only in the daily |
+
+200 games each (`node dev/rankBots.mjs`), slow and clumsy player / good player:
+
+| Boss | I | II | III |
+| --- | --- | --- | --- |
+| The Conductor | 87% / 98% | 83% / 99% | 47% / 84% |
+| The Actor | 67% / 100% | 62% / 100% | 39% / 100% |
+| The Twins | 81% / 100% | 63% / 100% | 65% / 97% |
+
+Bots see a free spot at once and don't feel time pressure, so SECOND CLAW and FAST HANDS are harder for people than these numbers.
+The first THIRSTY healed 3 for every hit: even a perfect player won 0 to 2%. A test keeps every fight winnable.
+
+**Powers** (`powers.js`). Beating a boss gives you its power. You take one into a fight, in any act, and use it once with the
+button bottom left or Space. Win that boss's fight II, and you can use it twice.
+
+| Power | From | What it does |
+| --- | --- | --- |
+| SLOW TIME | the Conductor | half speed for 8 seconds |
+| STAND-IN | the Actor | for 3 moves nothing can hurt you |
+| DOUBLE LIE | the Twins | the next lie hits twice as hard |
+
+**The daily challenge** (`daily.js`). The date picks the boss, one rule, a power to borrow and the boss's luck. So it is the same
+fight for everyone, and it works without internet. A new one starts at midnight on the player's own clock. Fair difficulty
+stays out of it (only Slower timer counts), so it is hard for a beginner. Your result is the health you have left; it counts
+the days in a row, and you can share it. `http://localhost:5530/?day=20819` opens the one of a day.
+
 ## Where things are
 
 - `src/show/`: the rules (`claw.js`, `chase.js`, `mirror.js`), the stages (`...View.js`), the words (`acts.js`), the screen that
   plays them, the scenes, the end card, INVITE FRIENDS and the progress (`run.js`).
+- `twists.js`, `powers.js`, `powerButton.js`, `daily.js`, and the cards `bossCard.js`, `powersCard.js`, `dailyCard.js`.
 - `fair.js` (fair difficulty), `profile.js` and `profileCard.js` (what kind of player you are), `report.js` and
   `reportCard.js` (the fight report).
 - `minds.js` (how each boss of Act I thinks and attacks) and `bosses.js` (their faces, colours and words).

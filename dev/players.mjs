@@ -1,12 +1,13 @@
 // Test players for the three acts and the bosses of Act I: showBots.mjs and fairBots.mjs use them.
 // sd = how badly they time things (s); react = seconds to see and act; slip = how often they press just anything;
 // hasty = how often they lie too early. The sizes of the mistakes are guesses.
-//   play(player, seed, { slow, harm }) -> the state of the finished game
+//   play(player, seed, { slow, harm, twists, power, uses }) -> the state of the finished game
 const base = '../src/show/';
 const { createClaw, SPOTS } = await import(base + 'claw.js');
 const { MINDS } = await import(base + 'minds.js');
 const { createChase, WAYS } = await import(base + 'chase.js');
 const { createMirror, MIRRORS } = await import(base + 'mirror.js');
+const { withPower } = await import(base + 'powers.js');
 const dt = 1 / 60;
 const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -15,15 +16,25 @@ export const players = { masher: { sd: 0.2, react: 0.35, mash: true }, careful: 
 // misread: how often a player looks at the Actor's eyes and gets it wrong. careful: never lies.
 const MISREAD = { masher: 0.5, careful: 0.5, beginner: 0.3, novice: 0.2, okay: 0.07, good: 0.02 };
 export const newSong = () => [...SPOTS].sort(() => Math.random() - 0.5).slice(0, 3);
-const claw = (boss) => (p, seed, ease = {}) => {
+// When they use their power: slow time when it's furious, the stand-in when they're nearly dead, and the
+// double lie with a strong lie ready.
+function usePower(g, p, strong) {
+  const s = g.state;
+  if (!g.power?.can() || p.mash) return;
+  const { id } = g.power;
+  if (id === 'slow' ? s.stage === 2 || s.last : id === 'standin' ? s.you < 40 : strong && s.sure >= 0.55 && s.pot >= Math.min(4, p.pot + 1)) g.power.use();
+}
+const claw = (boss) => (p, seed, { power = null, uses = 1, ...ease } = {}) => {
   const who = Object.keys(players).find((k) => players[k] === p);
-  const g = createClaw({ seed, boss, ...ease }); const s = g.state; let plan = null, turn = 0;
+  const g = withPower(createClaw({ seed, boss, ...ease }), power, uses); const s = g.state; let plan = null, turn = 0;
   const song = p.song ?? newSong(); // for the Conductor
   while (!s.over && s.time < 400) {
     if (s.turn !== turn && (s.phase === 'choose' || s.phase === 'last')) { turn = s.turn; plan = { at: p.react + Math.abs(gauss()) * 0.12 + (s.watch ? 0.12 : 0) }; }
     if (s.phase === 'choose' && plan && s.t >= plan.at) {
       const open = SPOTS.filter((d) => d !== s.closed), free = open.filter((d) => !s.claws.includes(d));
-      const sure = s.sure >= 0.55, strong = s.pot >= p.pot;
+      // NO METER: they read its smile, and sometimes wrongly
+      const sure = ease.twists?.includes('blind') && Math.random() < MISREAD[who] ? s.sure < 0.55 : s.sure >= 0.55, strong = s.pot >= p.pot;
+      usePower(g, p, true);
       let dir = s.guess; // going along with it
       if (p.mash) dir = pick(open);
       else if (boss === 'conductor') dir = !p.never && s.claws.length && strong ? (free.find((d) => song.includes(d)) ?? free[0]) : song[(song.indexOf(s.closed) + 1) % 3];
@@ -39,8 +50,8 @@ const claw = (boss) => (p, seed, ease = {}) => {
   }
   return s;
 };
-function chase(p, seed, ease = {}) {
-  const g = createChase({ seed, ...ease, habits: { left: 5, right: 9, up: 4 } }); const s = g.state; let plan = null, n = 0;
+function chase(p, seed, { power = null, uses = 1, ...ease } = {}) {
+  const g = withPower(createChase({ seed, ...ease, habits: { left: 5, right: 9, up: 4 } }), power, uses); const s = g.state; let plan = null, n = 0;
   while (!s.over && s.time < 400) {
     if (s.count !== n) { n = s.count; plan = null;
       if (s.phase === 'come') {
@@ -50,13 +61,14 @@ function chase(p, seed, ease = {}) {
         plan = { way, at: way === s.guess && !p.mash ? s.clock - (s.window * 0.5 + gauss() * p.sd) : p.react + 0.2 };
       } else if (s.phase === 'leap') plan = { way: 'up', at: s.clock - (s.window * 0.5 + gauss() * p.sd) };
     }
+    usePower(g, p, plan && plan.way !== s.guess);
     if (plan && s.t >= plan.at) { g.press(plan.way); plan = null; }
     g.update(dt); g.events();
   }
   return s;
 }
-function mirror(p, seed, ease = {}) {
-  const g = createMirror({ seed, ...ease, habits: { left: 15, right: 22, up: 12 } }); const s = g.state; let plan = null, wait = 0, tries = 0;
+function mirror(p, seed, { power = null, uses = 1, ...ease } = {}) {
+  const g = withPower(createMirror({ seed, ...ease, habits: { left: 15, right: 22, up: 12 } }), power, uses); const s = g.state; let plan = null, wait = 0, tries = 0;
   while (!s.over && s.time < 400) {
     if (s.phase === 'last') { if (s.t > 1.2) g.hold(Math.random() < 0.7 ? s.favourite : pick(MIRRORS)); }
     else if (s.phase === 'wait') { plan = null; if (s.t > p.react + 0.2) g.hold(p.mash ? pick(MIRRORS) : pick(MIRRORS.filter((m) => m !== s.at))); }

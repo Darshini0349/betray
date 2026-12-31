@@ -4,12 +4,15 @@
 //   best    the hardest lie, close the close calls, tries how often you started each act
 //   level   how hard the next fight is, -1 to 1 (fair.js). null: not measured yet
 //   diary   your last moves, one letter each (profile.js): what kind of player you are
-//   bosses  the other bosses of Act I: { actor: { won, tries, lost, best, taught } }. They change nothing in the story.
+//   bosses  the other bosses of Act I: { actor: { won, tries, lost, best, taught, rank } }. They change nothing in the story.
+//           rank: the hardest fight you won against it, 1 to 3 (twists.js)
+//   power   the power you take into a fight (powers.js). null: the first you have, 'none': no power
+//   daily   the daily challenge (daily.js)
 
 export const LAST_ACT = 3;
 export const BOSSES = ['conductor', 'actor', 'twins']; // in the order NEXT BOSS brings them
 
-export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {}, level: null, diary: '' });
+export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {}, level: null, diary: '', power: null, daily: null });
 
 export const readRun = (data) => ({ ...freshRun(), ...(data?.show ?? {}) });
 
@@ -47,14 +50,19 @@ export const SLOWER = 1.25;
 export const mayGoSlower = (run, act) => (run.lost[act] ?? 0) >= 2;
 
 // The other bosses of Act I. lost counts the losses in a row, as for the acts.
-const NEW_BOSS = { won: 0, tries: 0, lost: 0, best: 0, taught: false };
-export const bossRun = (run, boss) => ({ ...NEW_BOSS, ...run.bosses?.[boss] });
+const NEW_BOSS = { won: 0, tries: 0, lost: 0, best: 0, taught: false, rank: 0 };
+export function bossRun(run, boss) {
+  const b = { ...NEW_BOSS, ...run.bosses?.[boss] };
+  if (b.won > 0 && !b.rank) b.rank = 1; // beaten before there were three fights
+  return b;
+}
+export const isRankOpen = (run, boss, rank) => rank <= bossRun(run, boss).rank + 1;
 export const bossesOpen = (run) => run.act > 1;
 export const bossMayGoSlower = (run, boss) => bossRun(run, boss).lost >= 2;
 
-export function afterBoss(run, boss, s) {
+export function afterBoss(run, boss, s, rank = 1) {
   const b = bossRun(run, boss);
-  const now = { ...b, tries: b.tries + 1, best: Math.max(b.best, s.best), won: b.won + (s.won ? 1 : 0), lost: s.won ? 0 : b.lost + 1 };
+  const now = { ...b, tries: b.tries + 1, best: Math.max(b.best, s.best), won: b.won + (s.won ? 1 : 0), lost: s.won ? 0 : b.lost + 1, rank: s.won ? Math.max(b.rank, rank) : b.rank };
   return { ...run, bosses: { ...run.bosses, [boss]: now } };
 }
 
@@ -64,4 +72,13 @@ export const taughtBoss = (run, boss) => ({ ...run, bosses: { ...run.bosses, [bo
 export function nextBoss(run, boss) {
   const from = BOSSES.indexOf(boss) + 1;
   return [...BOSSES.slice(from), ...BOSSES.slice(0, from)].find((id) => !bossRun(run, id).won) ?? null;
+}
+
+// What comes after a won fight: first every boss once, then their fights II, then III. Null: nothing left.
+export function nextFight(run, boss) {
+  const fresh = nextBoss(run, boss);
+  if (fresh) return { boss: fresh, rank: 1 };
+  const from = BOSSES.indexOf(boss);
+  const all = [...BOSSES.slice(from), ...BOSSES.slice(0, from)].map((id) => ({ boss: id, rank: bossRun(run, id).rank + 1 }));
+  return all.filter((f) => f.rank <= 3).sort((a, b) => a.rank - b.rank)[0] ?? null;
 }

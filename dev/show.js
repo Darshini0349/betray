@@ -16,9 +16,9 @@ export function createShow(A) {
   const dbg = () => A.screen.debug();
 
   // taught: skip the live help. moves: what the boss remembers from the acts before.
-  function start(act, { taught = true, retry = false, boss = null, ...show } = {}) {
+  function start(act, { taught = true, retry = false, boss = null, rank = 1, daily = null, ...show } = {}) {
     A.save.set({ show: { act: 3, moves: { 1: { left: 7, right: 12, up: 4, down: 3 }, 2: { left: 5, right: 9, up: 6 } }, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: taught ? { 1: true, 2: true, 3: true } : {}, bosses: boss && taught ? { [boss]: { taught: true } } : {}, ...show } });
-    A.go('act', { act, retry, boss }, { instant: true });
+    A.go('act', { act, retry, boss, rank, daily }, { instant: true });
     A.step(0.5);
     if (!retry) {
       key('Space');

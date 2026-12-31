@@ -364,7 +364,7 @@ describe('beating them', () => {
   it('counts tries, offers a slower fight after two losses in a row, and remembers the lesson', () => {
     let run = taughtBoss(freshRun(), 'twins');
     run = afterBoss(afterBoss(run, 'twins', lost), 'twins', lost);
-    expect(bossRun(run, 'twins')).toEqual({ won: 0, tries: 2, lost: 2, best: 12, taught: true });
+    expect(bossRun(run, 'twins')).toEqual({ won: 0, tries: 2, lost: 2, best: 12, taught: true, rank: 0 });
     expect(bossMayGoSlower(run, 'twins')).toBe(true);
     expect(bossMayGoSlower(run, 'actor')).toBe(false);
     expect(bossMayGoSlower(afterBoss(run, 'twins', won), 'twins')).toBe(false);
@@ -383,7 +383,7 @@ describe('beating them', () => {
     const both = mergeRuns(here, there);
     expect(both.bosses.actor).toMatchObject({ won: 1, best: 30, lost: 0 });
     expect(both.bosses.twins).toMatchObject({ won: 1 });
-    expect(tidyRun({ bosses: { actor: { won: -4, best: 1e9, extra: 'x' }, stranger: { won: 1 }, twins: 7 } }).bosses).toEqual({ actor: { won: 0, tries: 0, lost: 0, best: 100, taught: false } });
+    expect(tidyRun({ bosses: { actor: { won: -4, best: 1e9, extra: 'x' }, stranger: { won: 1 }, twins: 7 } }).bosses).toEqual({ actor: { won: 0, tries: 0, lost: 0, best: 100, taught: false, rank: 0 } });
     const big = { left: 1e9, right: 1e9, up: 1e9, down: 1e9 };
     const n = { 1: 1e9, 2: 1e9, 3: 1e9 };
     const boss = { won: 1e9, tries: 1e9, lost: 1e9, best: 1e9, taught: true };

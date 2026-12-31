@@ -99,6 +99,8 @@ Installing needs a secure address: the live site or `localhost`, not a Wi-Fi add
   `node dev/fairBots.mjs` shows what it does to weak and strong players over many fights.
 - What kind of player you are (your ways, sequences and lies) is in `src/show/profile.js`. It only watches.
 - The fight report (how often it guessed you, which lies worked, move by move) is in `src/show/report.js`.
+- Harder fights are in `src/show/twists.js`, the powers in `powers.js`, the daily challenge in `daily.js`.
+  `node dev/rankBots.mjs` shows how hard they are.
   `node dev/typeBots.mjs` shows what it makes of the test players.
 - To open an act straight away: http://localhost:5530/?act=2 (dev server only).
 

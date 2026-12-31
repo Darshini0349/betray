@@ -8,11 +8,13 @@
 //   a fake claw (the Actor): walk INTO it, that's the lie. Run from it, and it tricked you.
 //   two claws (the Twins): while they agree, nothing hurts them. Step away and they split. Then either one
 //   can grab you, but if both miss you while they're sure, they crash.
+//   a second claw that guards another spot, a healing boss ... (`twists`, for the harder fights: twists.js)
 //   no claw yet, and a closed spot (the Conductor): it listens. Notes it expected make your lie stronger.
 
 import { createRng, randomSeed } from '../engine/rng.js';
 import { createCore, LINE, clamp01, mix } from './shared.js';
 import { MINDS, SPOTS } from './minds.js';
+import { TWIST } from './twists.js';
 
 export { SPOTS };
 
@@ -32,11 +34,12 @@ export const CLAW = {
   last: { clock: 2.6, swap: 0.42, back: 18 }, // the last blow: its claw jumps around
 };
 
-export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'counter' } = {}) {
+export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'counter', twists = [] } = {}) {
   const rng = createRng(seed);
-  const mind = MINDS[boss].make(rng);
+  const has = (twist) => twists.includes(twist);
+  const mind = MINDS[boss].make(rng, { guard: has('guard') });
   const R = { ...CLAW, ...MINDS[boss].rules };
-  const core = createCore({ harm: 1 + (harm - 1) * R.swing });
+  const core = createCore({ harm: (1 + (harm - 1) * R.swing) * (has('glass') ? TWIST.glass : 1) });
   const s = core.state;
   Object.assign(s, { phase: 'choose', turn: 0, guess: null, sure: 0.25, claws: [], fake: false, watch: false, closed: null, agree: false, ready: false, clock: 1, t: 0, spot: null, moves: { left: 0, right: 0, up: 0, down: 0 }, result: null, caught: 0, crashes: 0 });
 
@@ -54,7 +57,7 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
     } else {
       s.phase = 'choose';
       Object.assign(s, mind.attack());
-      s.clock = R.clock[s.stage] * slow;
+      s.clock = R.clock[s.stage] * slow * (has('swift') ? TWIST.swift : 1);
     }
     core.say('turn', { guess: s.guess, sure: s.sure, last: s.last, fake: s.fake });
   }
@@ -94,7 +97,10 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
     core.went(dir, !tried ? 'along' : s.sure >= LINE ? 'lie' : 'early');
     s.spot = dir;
     s.moves[dir] += 1;
+    const bad = s.bad;
+    const safe = s.standin > 0;
     rest(strike(dir));
+    if (has('thirsty') && !safe && s.result !== 'lie') core.heal(s.bad > bad ? TWIST.heal[1] : TWIST.heal[0]);
     core.note({ way: dir, claws: s.claws, sure: s.sure, fake: s.fake, result: s.result });
     mind.learn(dir, s.result);
   }
@@ -103,7 +109,7 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
   function strike(spot) {
     const { guess, sure, claws, fake } = s;
     const there = claws.length ? claws.includes(spot) : spot === guess;
-    const crash = claws.length > 1 && !there;
+    const crash = boss === 'twins' && claws.length > 1 && !there;
     if (fake && !there) {
       core.hurt(R.tricked, { spot, why: 'tricked' });
       return 'hurt';
@@ -119,7 +125,7 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
     if (sure >= LINE) {
       if (fake) s.caught += 1;
       if (crash) s.crashes += 1;
-      core.wound(R.lie * s.pot * (0.75 + 0.5 * clamp01((sure - LINE) / 0.3)) * (crash ? R.crash : 1), { spot, guess, sure, fake, crash });
+      core.wound(R.lie * s.pot * (0.75 + 0.5 * clamp01((sure - LINE) / 0.3)) * (crash ? R.crash : 1) * (has('glass') ? TWIST.glass : 1), { spot, guess, sure, fake, crash });
       return 'lie';
     }
     core.hurt(R.unsure, { spot, why: 'unsure', keep: R.keep });
@@ -131,7 +137,9 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
     s.time += dt;
     s.t += dt;
     if (s.phase === 'choose' && s.t >= s.clock) {
+      const safe = s.standin > 0;
       core.hurt(R.slow, { spot: null, why: 'slow' });
+      if (has('thirsty') && !safe) core.heal(TWIST.heal[1]);
       core.note({ claws: s.claws, sure: s.sure, fake: s.fake, result: 'hurt' });
       rest('hurt');
     } else if (s.phase === 'last') {

@@ -1408,8 +1408,17 @@ button {
     width: min(94vw, 640px);
   }
   .acts:has(.boss-row) > .sheet-title,
-  .acts:has(.boss-row) > .card-lines {
+  .acts:has(.boss-row) > .tiles {
     grid-column: 1 / -1;
+  }
+  .tiles {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    margin-top: 0;
+  }
+  .tile:last-child:nth-child(odd) {
+    grid-column: auto;
   }
   .acts:has(.boss-row) > .act-row {
     grid-column: 1;
@@ -1599,6 +1608,258 @@ button {
   .turns-key small {
     flex-basis: auto;
     margin-left: 6px;
+  }
+}
+
+/* ---- Harder fights, powers and the daily challenge ---- */
+.power-btn {
+  position: absolute;
+  left: max(var(--space-s), env(safe-area-inset-left));
+  bottom: max(var(--space-s), env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 84px;
+  padding: 0;
+  color: var(--bone);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: none; /* the touch itself uses it */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.power-btn[hidden] {
+  display: none;
+}
+.power-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--brass);
+  border: 3px solid var(--night);
+  box-shadow: 0 0 0 2px var(--brass);
+}
+.power-art {
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+}
+.power-name {
+  font: 700 12px/1.15 var(--font-body);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 3px var(--night), 0 0 2px var(--night);
+}
+.power-name small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.power-btn.twice .power-ring::after {
+  content: '×2';
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  padding: 2px 5px;
+  font: 700 12px/1.1 var(--font-body);
+  color: var(--bone);
+  background: var(--night);
+  border: 1px solid var(--brass);
+}
+.power-btn.on .power-ring {
+  background: var(--bone);
+  box-shadow: 0 0 0 3px var(--bone), 0 0 22px 6px var(--brass);
+}
+.power-btn.used {
+  opacity: 0.35;
+  cursor: default;
+}
+.power-btn.used .power-ring {
+  color: var(--bone);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--bone);
+}
+.power-note,
+.poster .poster-prize {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin: var(--space-s) 0 0;
+  text-align: left;
+  font: 400 14px/1.3 var(--font-body);
+}
+.power-note .power-art,
+.poster-prize .power-art,
+.power-row .power-art {
+  flex: none;
+  color: var(--bg);
+}
+.power-note b,
+.poster-prize b {
+  display: block;
+  font: 700 15px/1.25 var(--font-display);
+}
+.boss-face {
+  display: block;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto var(--space-xs);
+}
+.boss-sheet .sheet-title,
+.powers-sheet .sheet-title {
+  font-size: 28px;
+}
+.fight-row .act-row-name {
+  font-size: 16px;
+}
+.fight-row small {
+  display: block;
+  margin-top: 3px;
+  font: 400 13px/1.25 var(--font-body);
+}
+.boss-sheet .sheet-done,
+.powers-sheet .sheet-done,
+.daily-play {
+  width: 100%;
+  margin-top: var(--space-m);
+}
+.power-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  width: 100%;
+  min-height: 66px;
+  margin: var(--space-s) 0 0;
+  padding: 6px var(--space-s);
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  text-align: left;
+  cursor: pointer;
+}
+.power-row[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--brass) 28%, transparent);
+  border-color: var(--ink);
+}
+.power-row:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.power-row:hover:not(:disabled),
+.power-row:focus-visible {
+  outline: 3px solid var(--bg);
+  outline-offset: 1px;
+}
+.power-words {
+  flex: 1;
+  font: 400 14px/1.3 var(--font-body);
+}
+.power-words b {
+  display: block;
+  font: 700 16px/1.25 var(--font-display);
+}
+.daily-name {
+  margin: 0;
+  font: 700 22px/1.2 var(--font-display);
+}
+.daily-rule {
+  margin: 2px 0 0;
+  font: 400 15px/1.35 var(--font-body);
+}
+.daily-rule b {
+  display: block;
+  letter-spacing: 0.08em;
+}
+.daily-result {
+  margin: var(--space-s) 0 0;
+  font: 600 15px/1.35 var(--font-body);
+}
+.daily-more {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-m);
+}
+.daily-more .sheet-done {
+  width: auto;
+  margin: 0;
+}
+.daily-more .corner-btn {
+  position: static;
+}
+.daily-next {
+  margin: 0;
+  font: 400 13px/1.3 var(--font-body);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-s);
+  margin-top: var(--space-s);
+}
+.tile {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 4px;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  font: 400 13px/1.2 var(--font-body);
+  cursor: pointer;
+}
+.tile b {
+  font: 700 15px/1.2 var(--font-display);
+}
+.tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.tile:hover,
+.tile:focus-visible {
+  outline: 3px solid var(--bg);
+  outline-offset: 1px;
+}
+.daily-more .btn-ghost {
+  color: var(--ink);
+}
+.pips {
+  display: flex;
+  gap: 5px;
+}
+.pips i {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  transform: rotate(45deg);
+}
+.pips .won {
+  background: var(--ink);
+}
+
+/* a phone held sideways: no face and smaller gaps, so nothing has to scroll */
+@media (max-height: 520px) {
+  .boss-face,
+  .powers-sheet .sheet-help {
+    display: none;
+  }
+  .fight-row {
+    min-height: 50px;
+  }
+  .boss-sheet .sheet-title,
+  .powers-sheet .sheet-title {
+    margin-bottom: var(--space-s);
+  }
+  .boss-sheet .sheet-done,
+  .powers-sheet .sheet-done,
+  .daily-play {
+    margin-top: var(--space-s);
   }
 }
 

@@ -19,8 +19,8 @@ export function drawBars(ctx, L, s, shown, P, beat = 1) {
   drawBar(ctx, L.playerBar, s.you / 100, shown.you / 100, s.you < 30 ? P.blood : P.boneShade, P, 'you', beat);
 }
 
-// "LIE ×3" over five diamonds.
-export function drawPot(ctx, L, pot, pulse, P) {
+// "LIE ×3" over five diamonds. twice: the DOUBLE LIE is on.
+export function drawPot(ctx, L, pot, pulse, P, twice = false) {
   const { x, y, size } = potSpot(L);
   const F = theme.font;
   const k = 1 + 0.45 * pulse;
@@ -29,11 +29,11 @@ export function drawPot(ctx, L, pot, pulse, P) {
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.font = `900 ${Math.round(size * k)}px ${F.display}`;
-  const text = `LIE ×${pot}`;
+  const text = twice ? `LIE ×${pot} ×2` : `LIE ×${pot}`;
   ctx.strokeStyle = P.night;
   ctx.lineWidth = size * 0.22;
   ctx.strokeText(text, x, y - size * 0.35);
-  ctx.fillStyle = pot > 1 ? P.brass : P.boneShade;
+  ctx.fillStyle = pot > 1 || twice ? P.brass : P.boneShade;
   ctx.fillText(text, x, y - size * 0.35);
   const gap = size * 0.55;
   const d = size * 0.17;

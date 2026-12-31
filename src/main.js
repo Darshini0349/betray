@@ -44,10 +44,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 // Dev server only (never in the finished build): http://localhost:5530/?act=2 opens that act at once,
-// and ?boss=actor another boss of Act I (conductor, actor, twins).
+// ?boss=actor another boss of Act I (conductor, actor, twins), and ?day=20819 the daily challenge of a day.
 if (import.meta.env.DEV) {
   const asked = new URLSearchParams(location.search);
   const act = getAct(Number(asked.get('act')));
-  if (asked.get('boss')) game.app.go('act', { act: 1, boss: asked.get('boss') }, { instant: true });
+  if (asked.get('day')) game.app.go('act', { act: 1, daily: Number(asked.get('day')) }, { instant: true });
+  else if (asked.get('boss')) game.app.go('act', { act: 1, boss: asked.get('boss') }, { instant: true });
   else if (act) game.app.go('act', { act: act.id }, { instant: true });
 }

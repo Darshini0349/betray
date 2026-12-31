@@ -10,14 +10,18 @@ import { drawPlayer } from '../render/player.js';
 import { drawClaw } from '../render/claw.js';
 import { drawMeter } from '../render/hud.js';
 import { SPOT_OFFSETS, spotPosition } from '../render/layout.js';
-import { LINE, clamp01, crackSeed } from './shared.js';
+import { LINE, clamp01, crackSeed, SPARED } from './shared.js';
 
 const ANGLE = { left: -Math.PI / 2, right: Math.PI / 2, up: 0, down: Math.PI }; // the claw comes from outside
 // How little time is left to choose: 0 for the first half, then up to 1.
 const hurry = (s) => (s.phase === 'choose' || s.phase === 'last' ? clamp01((s.t / s.clock) * 2 - 1) : 0);
 const ease = (cur, to, dt, speed) => cur + (to - cur) * (1 - Math.exp(-dt * speed));
 
+// NO METER (twists.js): only its face tells how sure it is.
+const isBlind = (act) => act.twists?.includes('blind') ?? false;
+
 export function createClawView(P, { reducedMotion, act }) {
+  const blind = isBlind(act);
   const theatre = createTheatre(P, { reducedMotion });
   const pose = { look: act.look ?? 'porcelain-mask', stare: 0, gazeX: 0, gazeY: 0, squint: 0.2, smirk: 0, shock: 0, laugh: 0, tilt: 0, nod: 0, tallies: false, cracks: [], split: 0 };
   const you = { x: 0, y: 0, hurt: 0, squash: 0 }; // in steps from the middle
@@ -86,7 +90,9 @@ export function createClawView(P, { reducedMotion, act }) {
     on(e, s, L, fx) {
       const at = (spot) => spotPosition(L, spot ?? 'center');
       const step = L.arena.step;
-      if (e.type === 'turn') {
+      if (e.type === 'heal') {
+        fx.popup(`+${e.amount}`, L.mask.cx + L.mask.r * 1.25, L.mask.cy, { size: L.mask.r * (e.amount > 3 ? 0.5 : 0.34), color: P.blood, stroke: P.night, weight: 700, life: 0.9 });
+      } else if (e.type === 'turn') {
         to = 'center';
         lastBlow = s.last;
         wait(s.claws);
@@ -106,7 +112,7 @@ export function createClawView(P, { reducedMotion, act }) {
         slam = 0.4;
         you.hurt = 0.75;
         fx.shards(p.x, p.y, { count: 7, color: P.blood, speed: 210, size: 4 });
-        fx.popup(`−${e.amount}`, p.x, p.y - step * 0.3, { size: step * 0.36, color: P.blood, stroke: P.night, weight: 700, life: 0.6 });
+        fx.popup(e.spared ? SPARED : `−${e.amount}`, p.x, p.y - step * 0.3, { size: step * (e.spared ? 0.26 : 0.36), color: P.blood, stroke: P.night, weight: 700, life: 0.6 });
       } else if (e.type === 'wound') {
         strike(e.spot, s.claws);
         slam = 0.5;
@@ -142,7 +148,7 @@ export function createClawView(P, { reducedMotion, act }) {
         const p = at(e.spot);
         const words = { unsure: small ? '' : act.they ? 'THEY WEREN’T SURE' : 'IT WASN’T SURE', slow: 'TOO SLOW', last: 'CAUGHT', tricked: 'IT WAS FAKE', split: '' }[e.why]; // (the meter says that they split)
         if (words) fx.popup(words, L.arena.cx, L.arena.cy - step * 1.05, { size: step * 0.4, color: P.bone, stroke: P.night, font: theme.font.display, weight: 900, life: 0.9 });
-        fx.popup(`−${e.amount}`, p.x, p.y - step * 0.3, { size: step * 0.4, color: P.blood, stroke: P.night, weight: 700, life: 0.8 });
+        fx.popup(e.spared ? SPARED : `−${e.amount}`, p.x, p.y - step * 0.3, { size: step * (e.spared ? 0.26 : 0.4), color: P.blood, stroke: P.night, weight: 700, life: 0.8 });
         if (e.lost > 1) fx.popup(`LIE ×${e.lost} LOST`, L.arena.cx, L.arena.cy + step * 0.75, { size: step * 0.27, color: P.boneShade, stroke: P.night, life: 0.9 });
       } else if (e.type === 'angry') {
         pose.shock = 0;
@@ -196,7 +202,8 @@ export function createClawView(P, { reducedMotion, act }) {
       pose.gazeX = ease(pose.gazeX, look[0], dt, 14);
       pose.gazeY = ease(pose.gazeY, look[1], dt, 14);
       pose.squint = ease(pose.squint, clamp01((s.sure - 0.25) * 1.2) * (s.last ? 0.2 : 0.8), dt, 8);
-      pose.smirk = ease(pose.smirk, s.result === 'grab' ? 1 : s.sure >= LINE ? 0.6 : 0.1, dt, 8);
+      if (blind) pose.smirk = ease(pose.smirk, s.sure >= LINE ? 1 : 0, dt, 25); // now its smile is all you have: never a false one
+      else pose.smirk = ease(pose.smirk, s.result === 'grab' ? 1 : s.sure >= LINE ? 0.6 : 0.1, dt, 8);
       pose.shock = s.won ? 1 : Math.max(0, pose.shock - dt * 1.7);
       pose.laugh = s.over && !s.won ? 1 : Math.max(0, pose.laugh - dt * 1.9);
       const angry = s.stage * 0.02;
@@ -224,7 +231,7 @@ export function createClawView(P, { reducedMotion, act }) {
       drawMask(ctx, L.mask, pose, P);
 
       // the four spots: a red one under the claw, gold edges where a lie would work
-      const gold = act.gold ? act.gold(s) : s.sure >= LINE;
+      const gold = !blind && (act.gold ? act.gold(s) : s.sure >= LINE);
       const lieNow = (s.phase === 'choose' && gold) || s.phase === 'last';
       for (const spot of phase === 'intro' ? [] : act.options) {
         const q = spotPosition(L, spot);
@@ -275,15 +282,29 @@ export function createClawView(P, { reducedMotion, act }) {
       ctx.restore();
 
       if (phase === 'play' && s.phase !== 'last') {
-        const says = act.says ? act.says(s) : s.sure >= LINE ? 'IT’S SURE · LIE NOW' : 'NOT SURE YET · GO THERE';
+        const says = blind ? '' : act.says ? act.says(s) : s.sure >= LINE ? 'IT’S SURE · LIE NOW' : 'NOT SURE YET · GO THERE';
         const shows = s.claws.length > 0; // the Conductor keeps its guess to itself until its claw is out
-        drawMeter(ctx, L.meter, { value: meter, shown: s.sure, threshold: LINE, ready: LINE, word: shows ? act.ways[s.guess] : 'LISTENING', dir: shows ? s.guess : null, says }, P, theme.font, { time, calm });
+        if (blind) drawNoMeter(ctx, L.meter, act.ways[s.guess], s.watch ? 'REAL OR FAKE? · WATCH ITS EYES' : 'WHEN IT SMILES, IT’S SURE', P);
+        else drawMeter(ctx, L.meter, { value: meter, shown: s.sure, threshold: LINE, ready: LINE, word: shows ? act.ways[s.guess] : 'LISTENING', dir: shows ? s.guess : null, says }, P, theme.font, { time, calm });
       }
     },
 
     helpY: (L) => L.h * (L.tall ? 0.825 : 0.885),
     tapOrigin: (L) => ({ x: L.arena.cx, y: L.arena.cy, deadZone: L.arena.step * 0.3 }),
   };
+}
+
+// In the meter's place: where it waits, and where to look.
+function drawNoMeter(ctx, m, word, says, P) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = P.bone;
+  ctx.font = `700 ${Math.round(m.word)}px ${theme.font.display}`;
+  ctx.fillText(word, m.x, m.y - m.word * (m.stacked ? 0.86 : 0.1));
+  ctx.font = `700 ${Math.round(m.label)}px ${theme.font.body}`;
+  ctx.fillText(says, m.x, m.y + m.word * (m.stacked ? 0.1 : 0.75));
+  ctx.restore();
 }
 
 export function shout(ctx, x, y, text, size, P, color = P.brass) {

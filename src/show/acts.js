@@ -11,6 +11,7 @@ import { createChaseView } from './chaseView.js';
 import { createMirrorView } from './mirrorView.js';
 import { LINE } from './shared.js';
 import { getBoss } from './bosses.js';
+import { TWISTS, twistNames, twistsOf } from './twists.js';
 
 const CLAW_WAYS = { left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN' };
 const CHASE_WAYS = { left: 'LEFT', right: 'RIGHT', up: 'JUMP' };
@@ -148,11 +149,39 @@ const mirror = {
 export const acts = [claw, chase, mirror];
 export const getAct = (id) => acts.find((a) => a.id === id) ?? null;
 
+const FIGHT = ['', 'I', 'II', 'III'];
+
 // Act I against another boss: the same stage and rules, with its own mind, face and words.
-export function actAgainst(id) {
+// rank 2 and 3: the same boss with special rules (twists.js), and they come first in the note.
+export function actAgainst(id, { rank = 1 } = {}) {
   const boss = getBoss(id);
   if (!boss) return null;
-  return { ...claw, ...boss, lost: { ...claw.lost, ...boss.lost }, start: ({ slow, harm }) => createClaw({ slow, harm, boss: id }) };
+  const twists = twistsOf(id, rank);
+  const act = { ...claw, ...boss, lost: { ...claw.lost, ...boss.lost } };
+  if (!twists.length) return { ...act, start: ({ slow, harm }) => createClaw({ slow, harm, boss: id }) };
+  const rules = twists.map((t) => TWISTS[t].note(act.they));
+  return {
+    ...act,
+    kicker: `FIGHT ${FIGHT[rank]}`,
+    full: `${act.name}, fight ${FIGHT[rank]}`,
+    twists,
+    intro: [`${twistNames(twists)}.`],
+    note: [...rules, ...act.note.slice(rules.length)],
+    start: ({ slow, harm }) => createClaw({ slow, harm, boss: id, twists }),
+  };
+}
+
+// The daily challenge (daily.js): a boss of Act I, or the first one, with one special rule.
+export function actOfDay({ boss, twists, seed }) {
+  const act = getBoss(boss) ? actAgainst(boss) : claw;
+  return {
+    ...act,
+    kicker: 'DAILY CHALLENGE',
+    twists,
+    intro: [`${twistNames(twists)}.`],
+    note: [...twists.map((t) => TWISTS[t].note(act.they)), ...act.note],
+    start: ({ slow }) => createClaw({ slow, seed, boss, twists }), // the same for everyone: no help, no extra weight
+  };
 }
 
 // The note's words for this device.

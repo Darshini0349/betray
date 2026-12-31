@@ -17,7 +17,7 @@ export function openPauseMenu(app, { level, onResume, onRestart, onMap, mapLabel
     className: 'pause',
     closeOnBackdrop: false,
     html: `
-      <p class="sheet-kicker">ACT ${ROMAN[level.id] ?? level.id} · ${level.name.toUpperCase()}</p>
+      <p class="sheet-kicker">${level.kicker ?? `ACT ${ROMAN[level.id] ?? level.id}`} · ${level.name.toUpperCase()}</p>
       <h2 class="sheet-title">PAUSED</h2>
       <button class="btn btn-primary pause-resume" type="button">RESUME <kbd>Esc</kbd></button>
       <div class="pause-row">

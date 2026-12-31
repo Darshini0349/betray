@@ -7,7 +7,7 @@ import { alpha, theme } from '../theme.js';
 import { drawMask, makeCrack } from '../render/mask.js';
 import { drawClaw } from '../render/claw.js';
 import { drawMeter } from '../render/hud.js';
-import { LINE, clamp01, crackSeed } from './shared.js';
+import { LINE, clamp01, crackSeed, SPARED } from './shared.js';
 import { drawClosingRing } from './showHud.js';
 import { shout } from './clawView.js';
 
@@ -80,7 +80,7 @@ export function createChaseView(P, { reducedMotion, act }) {
         if (e.why === 'crash') block.broken = true;
       }
       words({ crash: 'CRASH!', early: 'TOO EARLY', late: 'TOO LATE' }[e.why] ?? 'CAUGHT', P.bone, 1);
-      fx.popup(`−${e.amount}`, V.cx, V.feet - V.size * 1.2, { size: V.size * 0.4, color: P.blood, stroke: P.night, weight: 700, life: 0.8 });
+      fx.popup(e.spared ? SPARED : `−${e.amount}`, V.cx, V.feet - V.size * 1.2, { size: V.size * 0.4, color: P.blood, stroke: P.night, weight: 700, life: 0.8 });
       fx.shards(V.cx, V.feet - V.size * 0.5, { count: 18, color: P.velvetLight, speed: 300, size: 7 });
     } else if (e.type === 'safe') words('SAFE', P.boneShade, 0.65);
     else if (e.type === 'shard') {

@@ -12,7 +12,7 @@ import { costWords, fightReport, highlight, kindOfTurn, PLACES, shortLine, sumUp
 const LINE_AT = 55; // % sure: from here on a lie works (LINE in shared.js)
 
 export function keepFight(app, { s, act, id }) {
-  app.lastFight = { report: fightReport(s, { act: id }), act: id, name: act.name, they: Boolean(act.they), names: { ...NAMES, ...act.ways } };
+  app.lastFight = { report: fightReport(s, { act: id }), act: id, name: act.full ?? act.name, they: Boolean(act.they), names: { ...NAMES, ...act.ways } };
 }
 
 function reportLine(app, last) {

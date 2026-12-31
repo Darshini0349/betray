@@ -3,7 +3,7 @@
 //   2. it decides its attack: which spots do the claws cover, and is it telling the truth?
 // No health, no clock and no drawing here: claw.js works out what an attack does to you.
 //
-//   const mind = MINDS.actor.make(rng);
+//   const mind = MINDS.actor.make(rng);   // make(rng, { guard: true }): with the second claw of twists.js
 //   mind.attack()      -> { guess, sure, claws: ['left'], fake, watch, closed, agree, ready }
 //   mind.learn(move, result) // what you did, and how it ended: 'grab' | 'lie' | 'hurt'
 //
@@ -23,13 +23,21 @@ import { createReader, LINE } from './shared.js';
 export const SPOTS = ['left', 'right', 'up', 'down'];
 const plain = { fake: false, watch: false, closed: null, agree: false, ready: false };
 
+// The second claw (twists.js) waits over the next best spot, so lying to the same place again and again
+// stops working. chances: how likely every spot is.
+function secondBest(chances, guess, closed, rng) {
+  const rest = SPOTS.filter((d) => d !== guess && d !== closed);
+  const best = Math.max(...rest.map((d) => chances[d]));
+  return rng.pick(rest.filter((d) => best - chances[d] < 1e-9));
+}
+
 // THE COUNTER: which way do you go most? One honest claw.
-function counter(rng) {
+function counter(rng, { guard = false } = {}) {
   const reader = createReader(SPOTS, {}, rng);
   return {
     attack() {
       const { guess, sure } = reader.guess();
-      return { ...plain, guess, sure, claws: [guess] };
+      return { ...plain, guess, sure, claws: guard && sure >= LINE ? [guess, secondBest(reader.chances(), guess, null, rng)] : [guess] };
     },
     learn: (move) => reader.learn(move),
     memory: reader.weights,
@@ -39,12 +47,13 @@ function counter(rng) {
 // THE CONDUCTOR: in which order do you go? It hears up to three moves back (src/brains/conductor.js).
 // It listens: no claw to follow until it's sure. And your last spot is closed, so one habit isn't enough.
 // You have to play it a pattern of your own.
-function conductor(rng) {
+function conductor(rng, { guard = false } = {}) {
   const brain = createConductorBrain({ depth: 3 }, rng);
   return {
     attack() {
-      const { guess, confidence, closed } = brain.predict();
-      return { ...plain, guess, sure: confidence, claws: confidence >= LINE ? [guess] : [], closed };
+      const { guess, confidence, closed, probs } = brain.predict();
+      const claws = confidence < LINE ? [] : guard ? [guess, secondBest(probs, guess, closed, rng)] : [guess];
+      return { ...plain, guess, sure: confidence, claws, closed };
     },
     learn: (move) => brain.learn(move),
     memory: brain.memory,

@@ -29,10 +29,10 @@ const PER_LOSS = 0.25;
 const startLevel = (run) => 0 - Math.min(1, PER_LOSS * Math.max(0, ...Object.values(run.lost ?? {})));
 export const levelOf = (run) => (Number.isFinite(run.level) ? Math.max(-1, Math.min(1, run.level)) : startLevel(run));
 
-// The first time somewhere is never harder than normal.
-export function levelFor(run, { act = 1, boss = null } = {}) {
-  const tries = boss ? bossRun(run, boss).tries : (run.tries[act] ?? 0);
-  return tries ? levelOf(run) : Math.min(0, levelOf(run));
+// The first time somewhere is never harder than normal. Nor is fight II or III, until you win it.
+export function levelFor(run, { act = 1, boss = null, rank = 1 } = {}) {
+  const known = !boss ? run.tries[act] : rank > 1 ? bossRun(run, boss).rank >= rank : bossRun(run, boss).tries;
+  return known ? levelOf(run) : Math.min(0, levelOf(run));
 }
 
 const between = ({ help, hard }, level) => (level < 0 ? mix(1, help, -level) : mix(1, hard, level));

@@ -2,6 +2,7 @@
 
 import { BOSSES, bossRun, freshRun } from '../show/run.js';
 import { tidyDiary } from '../show/profile.js';
+import { getPower } from '../show/powers.js';
 import { HOME_CODE } from './config.js';
 
 export const NAME_MAX = 40;
@@ -52,8 +53,22 @@ export function tidyRun(run) {
     taught: perAct(r.taught, Boolean),
     level: Number.isFinite(r.level) ? Math.max(-1, Math.min(1, Math.round(r.level * 100) / 100)) : null,
     diary: tidyDiary(r.diary),
-    bosses: perBoss(r.bosses, (b) => ({ won: whole(b.won, 99999), tries: whole(b.tries, 99999), lost: whole(b.lost, 99999), best: whole(b.best, 100), taught: Boolean(b.taught) })),
+    bosses: perBoss(r.bosses, (b) => ({ won: whole(b.won, 99999), tries: whole(b.tries, 99999), lost: whole(b.lost, 99999), best: whole(b.best, 100), taught: Boolean(b.taught), rank: whole(b.rank, 3) })),
+    power: r.power === 'none' || getPower(r.power) ? r.power : null,
+    daily: tidyDaily(r.daily),
   };
+}
+
+const DAYS = 99999; // (day 99999 is in the year 2243)
+const tidyDaily = (d) => (d && typeof d === 'object' ? { day: whole(d.day, DAYS), tries: whole(d.tries, 9999), best: whole(d.best, 100), wonDay: whole(d.wonDay, DAYS), streak: whole(d.streak, DAYS) } : null);
+
+// The newest day counts. On the same day: the best of both.
+function mergeDaily(a, b) {
+  if (!a || !b) return a ?? b;
+  const [x, y] = a.day >= b.day ? [a, b] : [b, a];
+  const won = x.wonDay > y.wonDay || (x.wonDay === y.wonDay && x.streak >= y.streak) ? x : y;
+  const same = x.day === y.day;
+  return { day: x.day, tries: same ? Math.max(x.tries, y.tries) : x.tries, best: same ? Math.max(x.best, y.best) : x.best, wonDay: won.wonDay, streak: won.streak };
 }
 
 export function readRunText(text) {
@@ -84,9 +99,11 @@ export function mergeRuns(here, there) {
     bosses: Object.fromEntries(
       BOSSES.filter((id) => a.bosses[id] || b.bosses[id]).map((id) => {
         const [x, y] = [bossRun(a, id), bossRun(b, id)];
-        return [id, { won: Math.max(x.won, y.won), tries: Math.max(x.tries, y.tries), lost: a.bosses[id] ? x.lost : y.lost, best: Math.max(x.best, y.best), taught: x.taught || y.taught }];
+        return [id, { won: Math.max(x.won, y.won), tries: Math.max(x.tries, y.tries), lost: a.bosses[id] ? x.lost : y.lost, best: Math.max(x.best, y.best), taught: x.taught || y.taught, rank: Math.max(x.rank, y.rank) }];
       }),
     ),
+    power: a.power ?? b.power,
+    daily: mergeDaily(a.daily, b.daily),
   };
 }
 

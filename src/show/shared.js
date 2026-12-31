@@ -13,6 +13,7 @@
 import { letter } from './profile.js';
 
 export const POT_MAX = 5;
+export const SPARED = 'STAND-IN'; // what the stages say when your power took a hit (powers.js)
 export const LINE = 0.55; // it must be this sure before a lie can hurt it
 
 export const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -68,10 +69,11 @@ export function createReader(options, { decay = 0.8, prior = 0.25, start = {}, d
 // and writes down your moves in `path`, for profile.js, and every turn in `log`, for the fight report (report.js).
 export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
   let list = [];
-  const state = { you, boss, pot: 1, stage: 0, last: false, over: false, won: false, time: 0, close: 0, lies: 0, best: 0, hits: 0, turns: 0, bad: 0, tricks: 0, acts: 0, actTime: 0, path: '', log: [] };
+  const state = { you, boss, pot: 1, stage: 0, last: false, over: false, won: false, time: 0, close: 0, lies: 0, best: 0, hits: 0, turns: 0, bad: 0, tricks: 0, acts: 0, actTime: 0, path: '', log: [], double: false, standin: 0, slowed: 0 };
   let turn = {}; // what this turn has done so far: { how, cost, why, hit }
   const say = (type, data = {}) => list.push({ type, ...data });
-  const cost = (amount) => Math.max(1, Math.round(amount * harm));
+  // (standin: your power takes it for you, for this many moves: powers.js)
+  const cost = (amount) => (state.standin > 0 ? 0 : Math.max(1, Math.round(amount * harm)));
   return {
     state,
     say,
@@ -88,6 +90,7 @@ export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
     },
     // The turn is over. what: { way, claws, sure, result ... } (report.js)
     note(what) {
+      state.standin = Math.max(0, state.standin - 1);
       state.log.push({ way: null, claws: [], sure: 0, fake: false, how: 'along', cost: 0, hit: 0, why: null, last: false, ...turn, ...what });
       turn = {};
     },
@@ -115,15 +118,17 @@ export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
       turn.cost = Math.min(state.you, hurt);
       turn.why = 'grab';
       state.you = Math.max(0, state.you - hurt);
-      say('grab', { amount: hurt, pot: state.pot, ...data });
+      say('grab', { amount: hurt, pot: state.pot, spared: state.standin > 0, ...data });
       if (state.you <= 0) {
         state.over = true;
         say('lost');
       }
     },
     // It got you: health and the whole pot are gone. (keep: only health)
-    hurt(amount, { keep = false, ...data } = {}) {
+    hurt(amount, { keep: small = false, ...data } = {}) {
       const hurt = cost(amount);
+      const spared = state.standin > 0;
+      const keep = small || spared;
       state.hits += 1;
       state.turns += 1;
       const lost = keep ? 1 : state.pot;
@@ -134,7 +139,7 @@ export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
       turn.cost = Math.min(state.you, hurt);
       turn.why = data.why;
       state.you = Math.max(0, state.you - hurt);
-      say('hurt', { amount: hurt, lost, ...data });
+      say('hurt', { amount: hurt, lost, spared, ...data });
       if (state.you <= 0) {
         state.over = true;
         say('lost');
@@ -143,14 +148,16 @@ export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
     // A lie landed. The boss never dies from it: at the end it stands for one last blow.
     wound(amount, data) {
       const pot = state.pot;
-      const hurt = Math.round(amount);
+      const twice = state.double; // your power (powers.js)
+      const hurt = Math.round(amount * (twice ? 2 : 1));
+      state.double = false;
       state.pot = 1;
       state.turns += 1;
       state.lies += 1;
       state.best = Math.max(state.best, hurt);
       turn.hit = hurt;
       state.boss = Math.max(0, state.boss - hurt);
-      say('wound', { amount: hurt, pot, ...data });
+      say('wound', { amount: hurt, pot, twice, ...data });
       const stage = state.boss <= 100 / 3 ? 2 : state.boss <= 200 / 3 ? 1 : 0;
       if (state.boss <= 0) {
         state.last = true;
@@ -159,6 +166,13 @@ export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
         state.stage = stage;
         say('angry', { stage });
       }
+    },
+    // Thirsty (twists.js): what hurts you does it good.
+    heal(amount) {
+      if (state.over || state.last || state.boss >= 100) return;
+      const more = Math.min(amount, 100 - state.boss);
+      state.boss += more;
+      say('heal', { amount: more });
     },
     // The last blow missed: it stands up again, a little.
     recover(amount) {
