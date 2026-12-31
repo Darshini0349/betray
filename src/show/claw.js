@@ -88,7 +88,9 @@ export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'co
     }
     core.acted(s.t);
     // (stepping away from the Twins while they agree, or a note for the Conductor, isn't a try to fool them)
-    if (s.claws.length && !s.agree && (s.fake || !s.claws.includes(dir))) core.trick();
+    const tried = s.claws.length > 0 && !s.agree && (s.fake || !s.claws.includes(dir));
+    if (tried) core.trick();
+    core.went(dir, !tried ? 'along' : s.sure >= LINE ? 'lie' : 'early');
     s.spot = dir;
     s.moves[dir] += 1;
     rest(strike(dir));

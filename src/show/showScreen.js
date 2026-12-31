@@ -14,6 +14,8 @@ import { actAgainst, getAct, noteFor } from './acts.js';
 import { getBoss } from './bosses.js';
 import { afterFight, easeFor, fairWords, levelFor, timeFor } from './fair.js';
 import { afterAct, afterBoss, bossMayGoSlower, bossRun, habitsBefore, mayGoSlower, nextBoss, readRun, SLOWER, taughtBoss } from './run.js';
+import { remember, typeOf } from './profile.js';
+import { profileLine } from './profileCard.js';
 import { drawBanner, drawBars, drawEdges, drawHelp, drawPot } from './showHud.js';
 
 const ROMAN = ['', 'I', 'II', 'III'];
@@ -56,6 +58,8 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
   let why = null; // what hit you last
   let saved = false;
   let fairLine = ''; // what changes in the next fight
+  let told = 0; // moves the live help told you to make: they say nothing about you (profile.js)
+  let kind = null; // the kind of player you were before this fight
   const shown = { you: 100, boss: 100 };
 
   const layout = () => fightLayout(app.stage.width, app.stage.height);
@@ -118,6 +122,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
   const offDir = app.input.onDirection((dir) => {
     if (phase === 'intro' || act.holds || !playing()) return;
     game.press(dir);
+    if (help) told = s.path.length;
     react();
   });
   const offAny = app.input.onAny(() => {
@@ -346,7 +351,8 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
     const next = boss ? afterBoss(now, boss, s) : afterAct(now, id, s);
     const show = fair ? afterFight(next, s, { used: level, slower }) : next;
     if (fair) fairLine = fairWords(level, levelFor(show, { act: id, boss }));
-    app.save.set({ show });
+    kind = typeOf(now);
+    app.save.set({ show: remember(show, { act: id, boss }, s.path.slice(told)) });
   }
 
   function finish() {
@@ -354,6 +360,12 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
     if (!s.won) openLostCard();
     else if (boss) openWonCard();
     else app.go('story', { after: id });
+  }
+
+  // "You play like THE FOX", over the buttons.
+  function addProfile() {
+    const line = profileLine(app, { before: kind });
+    if (line) card.querySelector('.poster-actions').before(line);
   }
 
   // Another boss beaten: on to the next one, or once more.
@@ -383,6 +395,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
         <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
       </div>`;
     applyLevelColors(card, act);
+    addProfile();
     app.ui.appendChild(card);
     card.querySelector('[data-go="next"]')?.addEventListener('click', go({ boss: next }));
     card.querySelector('[data-go="again"]')?.addEventListener('click', go({ boss, retry: true }));
@@ -414,6 +427,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
       </div>
       ${(boss ? bossMayGoSlower(now, boss) : mayGoSlower(now, id)) && !slower ? '<div class="poster-offer"><p>Too fast? Play it a little slower.</p><button class="btn btn-secondary" type="button" data-go="slower">SLOWER</button></div>' : ''}`;
     applyLevelColors(card, act);
+    addProfile();
     app.ui.appendChild(card);
     card.querySelector('[data-go="again"]').addEventListener('click', () => again());
     card.querySelector('[data-go="slower"]')?.addEventListener('click', () => again({ slower: true }));

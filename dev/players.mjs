@@ -14,10 +14,11 @@ export const players = { masher: { sd: 0.2, react: 0.35, mash: true }, careful: 
 
 // misread: how often a player looks at the Actor's eyes and gets it wrong. careful: never lies.
 const MISREAD = { masher: 0.5, careful: 0.5, beginner: 0.3, novice: 0.2, okay: 0.07, good: 0.02 };
+export const newSong = () => [...SPOTS].sort(() => Math.random() - 0.5).slice(0, 3);
 const claw = (boss) => (p, seed, ease = {}) => {
   const who = Object.keys(players).find((k) => players[k] === p);
   const g = createClaw({ seed, boss, ...ease }); const s = g.state; let plan = null, turn = 0;
-  const song = [...SPOTS].sort(() => Math.random() - 0.5).slice(0, 3); // for the Conductor
+  const song = p.song ?? newSong(); // for the Conductor
   while (!s.over && s.time < 400) {
     if (s.turn !== turn && (s.phase === 'choose' || s.phase === 'last')) { turn = s.turn; plan = { at: p.react + Math.abs(gauss()) * 0.12 + (s.watch ? 0.12 : 0) }; }
     if (s.phase === 'choose' && plan && s.t >= plan.at) {

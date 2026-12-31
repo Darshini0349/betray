@@ -97,6 +97,8 @@ Installing needs a secure address: the live site or `localhost`, not a Wi-Fi add
 - After a change, run `npm test` and `node dev/showBots.mjs`: it shows how often each kind of player wins.
 - Fair difficulty (more time and cheaper mistakes after losses, a faster game after wins) is in `src/show/fair.js`.
   `node dev/fairBots.mjs` shows what it does to weak and strong players over many fights.
+- What kind of player you are (your ways, sequences and lies) is in `src/show/profile.js`. It only watches.
+  `node dev/typeBots.mjs` shows what it makes of the test players.
 - To open an act straight away: http://localhost:5530/?act=2 (dev server only).
 
 ## Where things are

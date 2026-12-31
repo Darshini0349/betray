@@ -10,6 +10,8 @@
 //   game.events()                                           // what happened since the last call, for sounds and effects
 //   game.state                                              // { you, boss, pot, stage, over, won, ... }
 
+import { letter } from './profile.js';
+
 export const POT_MAX = 5;
 export const LINE = 0.55; // it must be this sure before a lie can hurt it
 
@@ -63,9 +65,10 @@ export function createReader(options, { decay = 0.8, prior = 0.25, start = {}, d
 // Health, the pot, the boss's temper and the event list: the same in every act.
 // harm: x everything that hurts you (fair.js). It also counts how you play, for fair.js:
 //   turns, bad (real mistakes: the pot was gone), tricks (tries to fool it), acts and actTime (how fast you act)
+// and writes down your moves in `path`, for profile.js.
 export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
   let list = [];
-  const state = { you, boss, pot: 1, stage: 0, last: false, over: false, won: false, time: 0, close: 0, lies: 0, best: 0, hits: 0, turns: 0, bad: 0, tricks: 0, acts: 0, actTime: 0 };
+  const state = { you, boss, pot: 1, stage: 0, last: false, over: false, won: false, time: 0, close: 0, lies: 0, best: 0, hits: 0, turns: 0, bad: 0, tricks: 0, acts: 0, actTime: 0, path: '' };
   const say = (type, data = {}) => list.push({ type, ...data });
   const cost = (amount) => Math.max(1, Math.round(amount * harm));
   return {
@@ -76,6 +79,10 @@ export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
       if (seconds < 0.1) return;
       state.acts += 1;
       state.actTime += seconds;
+    },
+    // Where you went, and how: 'along', 'lie' or 'early' (profile.js).
+    went(way, how) {
+      state.path += letter(way, how);
     },
     // You tried to fool it. If it worked, wound() counts the lie.
     trick() {

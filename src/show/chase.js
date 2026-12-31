@@ -82,6 +82,7 @@ export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = 
       core.acted(s.t); // (going along with it means waiting: that says nothing about how fast you are)
       core.trick();
     }
+    core.went(way, way !== s.guess && s.sure >= LINE ? 'lie' : 'along'); // (while it isn't sure, any way is free)
     core.say('turn', { way });
   }
 

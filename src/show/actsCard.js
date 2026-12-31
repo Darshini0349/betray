@@ -6,6 +6,7 @@ import { drawMask } from '../render/mask.js';
 import { paletteFor } from '../theme.js';
 import { acts } from './acts.js';
 import { bosses } from './bosses.js';
+import { profileLine } from './profileCard.js';
 import { bossesOpen, bossRun, isOpen, LAST_ACT, readRun } from './run.js';
 
 const ROMAN = ['', 'I', 'II', 'III'];
@@ -31,7 +32,7 @@ export function openActs(app, { onClose } = {}) {
     html: `<h2 class="sheet-title">THREE ACTS</h2>${acts.map(row).join('')}${others}`,
     onClose,
     onKey(e, close) {
-      const rows = [...dlg.el.querySelectorAll('.act-row:not(:disabled), .boss-pick')];
+      const rows = [...dlg.el.querySelectorAll('.act-row:not(:disabled), .boss-pick, .you-line')];
       const at = rows.indexOf(document.activeElement);
       if (e.code === 'Escape') {
         e.preventDefault();
@@ -42,6 +43,8 @@ export function openActs(app, { onClose } = {}) {
       }
     },
   });
+  const you = profileLine(app);
+  if (you) dlg.el.appendChild(you);
   for (const b of dlg.el.querySelectorAll('.act-row')) {
     b.addEventListener('click', () => {
       app.audio.play('click');

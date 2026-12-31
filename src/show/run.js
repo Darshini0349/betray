@@ -3,12 +3,13 @@
 //   moves   how often you went each way in the acts you won: the boss remembers this in the next one
 //   best    the hardest lie, close the close calls, tries how often you started each act
 //   level   how hard the next fight is, -1 to 1 (fair.js). null: not measured yet
+//   diary   your last moves, one letter each (profile.js): what kind of player you are
 //   bosses  the other bosses of Act I: { actor: { won, tries, lost, best, taught } }. They change nothing in the story.
 
 export const LAST_ACT = 3;
 export const BOSSES = ['conductor', 'actor', 'twins']; // in the order NEXT BOSS brings them
 
-export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {}, level: null });
+export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {}, level: null, diary: '' });
 
 export const readRun = (data) => ({ ...freshRun(), ...(data?.show ?? {}) });
 

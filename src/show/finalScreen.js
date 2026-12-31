@@ -7,6 +7,7 @@ import { titleLayout } from '../ui/titleScreen.js';
 import { createShareButton, LABEL } from '../ui/share.js';
 import { getAct } from './acts.js';
 import { createInviteButton, winText } from './invite.js';
+import { profileLine } from './profileCard.js';
 import { readRun } from './run.js';
 
 export function createFinalScreen(app) {
@@ -32,6 +33,8 @@ export function createFinalScreen(app) {
       <button class="btn btn-primary" type="button" data-go="act">PLAY AGAIN</button>
       <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
     </div>`;
+  const you = profileLine(app);
+  if (you) card.querySelector('.final-stats').after(you);
   app.ui.appendChild(card);
   const row = card.querySelector('.final-share');
   const shareBtn = createShareButton(app, null, { label: LABEL, text: winText(run), className: 'in-card', root: row });

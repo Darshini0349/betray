@@ -63,6 +63,9 @@ No boss knows your move before you make it, and everything it decides can be see
 | Knows the rules, slow and clumsy | 83% | 82% | 87% |
 | Knows the rules, okay timing | 99% | 100% | 98% |
 
+Real people are worse than these bots while they learn. After two losses in a row the card offers a slower game.
+If it's too easy: `grab` in `src/show/claw.js`, `hit`, `window` and `lie` in `chase.js` and `mirror.js`, all at the top.
+
 ## Fair difficulty
 
 After every fight the game measures how you did (`src/show/fair.js`): turns without a mistake, tries to fool it that
@@ -92,14 +95,34 @@ worked, how fast you act, and how the fight ended. That moves one number, your l
 
 The Conductor hardly changes (beginner 75% -> 70%, good 99% -> 96%).
 
-Real people are worse than these bots while they learn. After two losses in a row the card offers a slower game.
-If it's too easy: `grab` in `src/show/claw.js`, `hit`, `window` and `lie` in `chase.js` and `mirror.js`, all at the top.
+## What kind of player you are
+
+Every fight writes down your moves in order, one letter each: went along, lied, or lied too early (`run.diary`, at most 96
+characters, about four fights). `src/show/profile.js` reads it and works out:
+
+- how often you go each way, and how often you change direction (not against the Conductor: there you must)
+- when you lie, where your lies go, and how many came too early
+- the sequence you repeat most (2 to 5 moves, at least 30% of all your moves, so chance doesn't count)
+- your kind, once it has seen 15 moves:
+
+| Kind | How it plays |
+| --- | --- |
+| The Shadow | almost never lies |
+| The Spark | lies before the boss is sure |
+| The Wind | always somewhere else, also without a lie |
+| The Clock | the same sequence again and again |
+| The Spider | goes along for about 3 moves or more, then lies |
+| The Fox | everything between these |
+
+The card after a fight and the acts card say "You play like THE FOX". WHY? shows the numbers (`profileCard.js`).
+It only watches: no boss and no rule reads it. Moves the live help told you to make don't count, and Act III doesn't
+either, because there you hold the claw. `node dev/typeBots.mjs` shows what it makes of the test players.
 
 ## Where things are
 
 - `src/show/`: the rules (`claw.js`, `chase.js`, `mirror.js`), the stages (`...View.js`), the words (`acts.js`), the screen that
   plays them, the scenes, the end card, INVITE FRIENDS and the progress (`run.js`).
-- `fair.js` (fair difficulty).
+- `fair.js` (fair difficulty), `profile.js` and `profileCard.js` (what kind of player you are).
 - `minds.js` (how each boss of Act I thinks and attacks) and `bosses.js` (their faces, colours and words).
 - `tests/show.test.js`, `tests/bosses.test.js`, `dev/show.js` (plays by itself, takes pictures), `http://localhost:5530/?act=2`,
   `http://localhost:5530/?boss=actor` (also `conductor`, `twins`).
