@@ -40,8 +40,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
-// Dev server only (never in the finished build): http://localhost:5530/?act=2 opens that act at once.
+// Dev server only (never in the finished build): http://localhost:5530/?act=2 opens that act at once,
+// and ?boss=actor another boss of Act I (conductor, actor, twins).
 if (import.meta.env.DEV) {
-  const act = getAct(Number(new URLSearchParams(location.search).get('act')));
-  if (act) game.app.go('act', { act: act.id }, { instant: true });
+  const asked = new URLSearchParams(location.search);
+  const act = getAct(Number(asked.get('act')));
+  if (asked.get('boss')) game.app.go('act', { act: 1, boss: asked.get('boss') }, { instant: true });
+  else if (act) game.app.go('act', { act: act.id }, { instant: true });
 }

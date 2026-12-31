@@ -2,10 +2,12 @@
 //   act     the act to play next: 1, 2, 3, or 4 when the story is over
 //   moves   how often you went each way in the acts you won: the boss remembers this in the next one
 //   best    the hardest lie, close the close calls, tries how often you started each act
+//   bosses  the other bosses of Act I: { actor: { won, tries, lost, best, taught } }. They change nothing in the story.
 
 export const LAST_ACT = 3;
+export const BOSSES = ['conductor', 'actor', 'twins']; // in the order NEXT BOSS brings them
 
-export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {} });
+export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {} });
 
 export const readRun = (data) => ({ ...freshRun(), ...(data?.show ?? {}) });
 
@@ -41,3 +43,23 @@ export function afterAct(run, act, s) {
 // After two losses in a row the act may be played slower (the player chooses it).
 export const SLOWER = 1.25;
 export const mayGoSlower = (run, act) => (run.lost[act] ?? 0) >= 2;
+
+// The other bosses of Act I. lost counts the losses in a row, as for the acts.
+const NEW_BOSS = { won: 0, tries: 0, lost: 0, best: 0, taught: false };
+export const bossRun = (run, boss) => ({ ...NEW_BOSS, ...run.bosses?.[boss] });
+export const bossesOpen = (run) => run.act > 1;
+export const bossMayGoSlower = (run, boss) => bossRun(run, boss).lost >= 2;
+
+export function afterBoss(run, boss, s) {
+  const b = bossRun(run, boss);
+  const now = { ...b, tries: b.tries + 1, best: Math.max(b.best, s.best), won: b.won + (s.won ? 1 : 0), lost: s.won ? 0 : b.lost + 1 };
+  return { ...run, bosses: { ...run.bosses, [boss]: now } };
+}
+
+export const taughtBoss = (run, boss) => ({ ...run, bosses: { ...run.bosses, [boss]: { ...bossRun(run, boss), taught: true } } });
+
+// The next one you haven't beaten, after this one first. Null: you beat them all.
+export function nextBoss(run, boss) {
+  const from = BOSSES.indexOf(boss) + 1;
+  return [...BOSSES.slice(from), ...BOSSES.slice(0, from)].find((id) => !bossRun(run, id).won) ?? null;
+}

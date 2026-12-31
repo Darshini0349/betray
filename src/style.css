@@ -1116,6 +1116,51 @@ button {
   cursor: default;
   opacity: 0.6;
 }
+.won-card .final-stats {
+  margin-bottom: var(--space-m);
+}
+.boss-title {
+  margin: var(--space-m) 0 var(--space-s);
+  font: 700 13px/1 var(--font-body);
+  letter-spacing: 0.12em;
+}
+.boss-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-s);
+}
+.boss-pick {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--space-s) 2px;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  cursor: pointer;
+}
+.boss-pick canvas {
+  width: 66px;
+  height: 66px;
+}
+.boss-pick-name {
+  font: 700 14px/1.1 var(--font-display);
+}
+.boss-pick-state {
+  font: 700 12px/1 var(--font-body);
+  letter-spacing: 0.06em;
+}
+.boss-pick:hover,
+.boss-pick:focus-visible {
+  outline: 3px solid var(--bg);
+  outline-offset: 1px;
+}
+@media (max-height: 520px) {
+  .boss-pick canvas {
+    width: 44px;
+    height: 44px;
+  }
+}
 .final-stats {
   display: flex;
   justify-content: center;

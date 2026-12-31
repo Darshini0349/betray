@@ -18,18 +18,42 @@ export const clamp01 = (v) => Math.max(0, Math.min(1, v));
 export const crackSeed = (n) => (Math.imul(n + 1, 2654435761) >>> 0) || 1;
 export const mix = (a, b, t) => a + (b - a) * clamp01(t);
 
-// Counts your recent choices: the newer, the heavier. guess() is what it expects next.
-export function createReader(options, { decay = 0.8, prior = 0.25, start = {} } = {}, rng) {
+// What it believes about you. After every choice it updates how likely each way is (Bayes: what it
+// believed before, plus what you just did; the newer, the heavier):
+//   chance = (your moves that way + unseen + prior) / the same for all ways together
+//
+// `unseen` is its doubt. It starts as if it had already seen `doubt` moves, spread over every way,
+// and they fade like your own old moves do. So one move never makes it sure, and once it knows
+// you well it's as sure as ever. The same way again and again, of four: 25, 46, 58, 66, 71 ... 87%.
+//
+// `start` is what it knows from an earlier act. That is real, so it isn't doubt.
+export function createReader(options, { decay = 0.8, prior = 0.25, start = {}, doubt = 2 } = {}, rng) {
   const w = Object.fromEntries(options.map((o) => [o, start[o] ?? 0]));
+  let unseen = doubt / options.length;
+
+  // How likely each way is, all together 1.
+  function chances(from = options) {
+    const total = from.reduce((sum, o) => sum + w[o] + unseen + prior, 0);
+    return Object.fromEntries(from.map((o) => [o, (w[o] + unseen + prior) / total]));
+  }
+
   return {
+    chances,
+    // What it expects next, and how sure it is.
     guess(from = options) {
-      const total = from.reduce((s, o) => s + w[o] + prior, 0);
-      const best = Math.max(...from.map((o) => w[o]));
-      const tied = from.filter((o) => best - w[o] < 1e-9);
-      return { guess: rng.pick(tied), sure: (best + prior) / total };
+      const chance = chances(from);
+      const sure = Math.max(...from.map((o) => chance[o]));
+      return { guess: rng.pick(from.filter((o) => sure - chance[o] < 1e-9)), sure };
+    },
+    // How sure it would still be of `choice` if you did something else once.
+    sureAfterOneLie(choice) {
+      const total = options.reduce((sum, o) => sum + w[o] + unseen, 0);
+      return ((w[choice] + unseen) * decay + prior) / (total * decay + 1 + prior * options.length);
     },
     learn(choice) {
+      if (!options.includes(choice)) throw new Error(`Unknown move: ${choice}`);
       for (const o of options) w[o] *= decay;
+      unseen *= decay;
       w[choice] += 1;
     },
     weights: () => ({ ...w }),
@@ -66,11 +90,11 @@ export function createCore({ you = 100, boss = 100 } = {}) {
         say('lost');
       }
     },
-    // It got you: health and the whole pot are gone.
-    hurt(amount, data) {
+    // It got you: health and the whole pot are gone. (keep: only health)
+    hurt(amount, { keep = false, ...data } = {}) {
       state.hits += 1;
-      const lost = state.pot;
-      state.pot = 1;
+      const lost = keep ? 1 : state.pot;
+      if (!keep) state.pot = 1;
       state.you = Math.max(0, state.you - amount);
       say('hurt', { amount, lost, ...data });
       if (state.you <= 0) {

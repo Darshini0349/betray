@@ -1,6 +1,6 @@
 // The small, pure parts of login: checking what was typed, joining two saves, and the words for errors.
 
-import { freshRun } from '../show/run.js';
+import { BOSSES, bossRun, freshRun } from '../show/run.js';
 import { HOME_CODE } from './config.js';
 
 export const NAME_MAX = 40;
@@ -34,6 +34,7 @@ export function phoneNumber(text, home = HOME_CODE) {
 }
 
 const whole = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0);
+const perBoss = (o, read) => Object.fromEntries(BOSSES.filter((id) => o?.[id] && typeof o[id] === 'object').map((id) => [id, read(bossRun({ bosses: o }, id))]));
 const perAct = (o, read) => Object.fromEntries([1, 2, 3].filter((n) => o?.[n] !== undefined).map((n) => [n, read(o[n])]));
 
 // Whatever comes in, a run with only the fields and sizes we know comes out.
@@ -48,6 +49,7 @@ export function tidyRun(run) {
     tries: perAct(r.tries, (n) => whole(n, 99999)),
     lost: perAct(r.lost, (n) => whole(n, 99999)),
     taught: perAct(r.taught, Boolean),
+    bosses: perBoss(r.bosses, (b) => ({ won: whole(b.won, 99999), tries: whole(b.tries, 99999), lost: whole(b.lost, 99999), best: whole(b.best, 100), taught: Boolean(b.taught) })),
   };
 }
 
@@ -74,6 +76,12 @@ export function mergeRuns(here, there) {
     tries: most(a.tries, b.tries),
     lost: { ...b.lost, ...a.lost },
     taught: Object.fromEntries([1, 2, 3].filter((n) => a.taught[n] || b.taught[n]).map((n) => [n, true])),
+    bosses: Object.fromEntries(
+      BOSSES.filter((id) => a.bosses[id] || b.bosses[id]).map((id) => {
+        const [x, y] = [bossRun(a, id), bossRun(b, id)];
+        return [id, { won: Math.max(x.won, y.won), tries: Math.max(x.tries, y.tries), lost: a.bosses[id] ? x.lost : y.lost, best: Math.max(x.best, y.best), taught: x.taught || y.taught }];
+      }),
+    ),
   };
 }
 

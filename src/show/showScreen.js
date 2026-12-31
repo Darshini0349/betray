@@ -1,5 +1,6 @@
 // Plays one act: the note -> the game -> won (the story goes on) or lost (one key, and you try again).
 // The rules live in claw.js, chase.js and mirror.js, the stages in the ...View.js files.
+// boss: Act I against another boss (bosses.js). It isn't part of the story: a win opens a card, not a scene.
 
 import { fightLayout } from '../render/layout.js';
 import { createEffects } from '../render/effects.js';
@@ -9,8 +10,9 @@ import { theme, paletteFor, applyLevelColors } from '../theme.js';
 import { touchFirst } from '../input/input.js';
 import { openPauseMenu } from '../ui/pauseMenu.js';
 import { createActNote } from '../ui/actNote.js';
-import { getAct, noteFor } from './acts.js';
-import { afterAct, habitsBefore, mayGoSlower, readRun, SLOWER } from './run.js';
+import { actAgainst, getAct, noteFor } from './acts.js';
+import { getBoss } from './bosses.js';
+import { afterAct, afterBoss, bossMayGoSlower, bossRun, habitsBefore, mayGoSlower, nextBoss, readRun, SLOWER, taughtBoss } from './run.js';
 import { drawBanner, drawBars, drawEdges, drawHelp, drawPot } from './showHud.js';
 
 const ROMAN = ['', 'I', 'II', 'III'];
@@ -18,8 +20,9 @@ const BEAT = [0.6, 0.47, 0.37]; // seconds between two drums, per stage of its t
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
 const LATE = 0.18; // Act III: let go of one arrow over the wrong mirror, and you have this long to press the next
 
-export function createShowScreen(app, { act: id = 1, retry = false, slower = false }) {
-  const act = getAct(id);
+export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry = false, slower = false }) {
+  const boss = id === 1 && getBoss(wanted) ? wanted : null;
+  const act = boss ? actAgainst(boss) : getAct(id);
   const run = readRun(app.save.data);
   const touch = touchFirst(innerHeight > innerWidth * 1.15);
   const P = { ...paletteFor(act) };
@@ -29,7 +32,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
   const s = game.state;
   const fx = createEffects({ reducedMotion: app.reducedMotion, shakeOn: () => app.save.data.shake });
   const view = act.view(P, { reducedMotion: app.reducedMotion, act, habits });
-  const lesson = !run.taught[id];
+  const lesson = boss ? !bossRun(run, boss).taught : !run.taught[id];
 
   let phase = retry ? 'ready' : 'intro';
   let phaseTime = 0;
@@ -85,7 +88,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
       },
       onRestart() {
         menu = null;
-        app.go('act', { act: id, retry: true, slower });
+        app.go('act', { act: id, boss, retry: true, slower });
       },
       onMap() {
         menu = null;
@@ -233,20 +236,32 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
           break;
         case 'hurt':
           why = e.why;
+          if (e.amount <= 4) {
+            // a small price (the Conductor's notes, splitting the Twins)
+            freeze = 0.03;
+            fx.shake(0.22);
+            app.audio.play(e.why === 'split' ? 'split' : 'step');
+            break;
+          }
           freeze = 0.09;
           fx.shake(0.62);
           fx.flash(P.blood, 0.4, 0.35);
           app.audio.play(e.why === 'burst' ? 'glass' : 'swat');
           app.audio.play('hit');
           break;
+        case 'blocked':
+          app.audio.play('knock');
+          break;
         case 'wound':
           freeze = 0.08 + 0.026 * e.pot;
           fx.shake(0.32 + 0.12 * e.pot);
           fx.flash(P.light, 0.12 + 0.05 * e.pot, 0.22);
-          app.audio.play('betrayal', { k: e.pot / 5 });
+          app.audio.play('betrayal', { k: e.pot / 5, crash: e.crash });
           if (id === 3) app.audio.play('glass', { k: e.pot / 5 });
           else app.audio.play('smash', { k: e.pot / 5 });
-          if (lesson && !readRun(app.save.data).taught[id]) app.save.set({ show: { ...readRun(app.save.data), taught: { ...readRun(app.save.data).taught, [id]: true } } });
+          if (boss) {
+            if (lesson && act.learned(s) && !bossRun(readRun(app.save.data), boss).taught) app.save.set({ show: taughtBoss(readRun(app.save.data), boss) });
+          } else if (lesson && !readRun(app.save.data).taught[id]) app.save.set({ show: { ...readRun(app.save.data), taught: { ...readRun(app.save.data).taught, [id]: true } } });
           break;
         case 'angry':
           announce(act.angry[e.stage - 1]);
@@ -257,7 +272,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
           app.audio.play('angry');
           break;
         case 'recover':
-          announce('IT STANDS UP AGAIN');
+          announce(act.they ? 'THEY STAND UP AGAIN' : 'IT STANDS UP AGAIN');
           break;
         case 'turn':
           if (id === 2) app.audio.play('whoosh');
@@ -321,13 +336,49 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
     endIn = dur;
     if (saved) return;
     saved = true;
-    app.save.set({ show: afterAct(readRun(app.save.data), id, s) });
+    const now = readRun(app.save.data);
+    app.save.set({ show: boss ? afterBoss(now, boss, s) : afterAct(now, id, s) });
   }
 
   function finish() {
     phase = 'over';
-    if (s.won) app.go('story', { after: id });
-    else openLostCard();
+    if (!s.won) openLostCard();
+    else if (boss) openWonCard();
+    else app.go('story', { after: id });
+  }
+
+  // Another boss beaten: on to the next one, or once more.
+  function openWonCard() {
+    const now = readRun(app.save.data);
+    const next = nextBoss(now, boss);
+    const { best, tries } = bossRun(now, boss);
+    const go = (params) => () => {
+      app.audio.play('click');
+      params ? app.go('act', { act: 1, ...params }) : app.go('title');
+    };
+    card = document.createElement('section');
+    card.className = 'poster lost-card won-card';
+    card.innerHTML = `
+      <h2 class="poster-title"><span class="poster-title-top">YOU FOOLED ${act.they ? 'THEM' : 'IT'}</span></h2>
+      <p class="poster-verdict">${act.name} ${act.they ? 'are' : 'is'} beaten.</p>
+      <hr class="poster-rule">
+      <div class="final-stats">
+        <p><b>${s.best}</b><span>hardest lie</span></p>
+        <p><b>${Math.round(s.you)}</b><span>health left</span></p>
+        <p><b>${tries}</b><span>${tries === 1 ? 'try' : 'tries'}</span></p>
+      </div>
+      <p class="poster-line">${next ? `Next: ${getBoss(next).name}. ${getBoss(next).line}.` : 'You beat every boss there is.'}</p>
+      <div class="poster-actions">
+        ${next ? '<button class="btn btn-primary" type="button" data-go="next">NEXT BOSS</button>' : '<button class="btn btn-primary" type="button" data-go="again">PLAY AGAIN</button>'}
+        <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
+      </div>`;
+    applyLevelColors(card, act);
+    app.ui.appendChild(card);
+    card.querySelector('[data-go="next"]')?.addEventListener('click', go({ boss: next }));
+    card.querySelector('[data-go="again"]')?.addEventListener('click', go({ boss, retry: true }));
+    card.querySelector('[data-go="title"]').addEventListener('click', go(null));
+    card.querySelector('.btn-primary').focus({ preventScroll: true });
+    say(`You fooled ${act.they ? 'them' : 'it'}. ${act.name} ${act.they ? 'are' : 'is'} beaten. Hardest lie ${best}.`);
   }
 
   // Lost: one key and you're back in it.
@@ -335,13 +386,14 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
     const now = readRun(app.save.data);
     const again = (opts) => {
       app.audio.play('click');
-      app.go('act', { act: id, retry: true, slower, ...opts });
+      app.go('act', { act: id, boss, retry: true, slower, ...opts });
     };
-    const near = s.last ? 'One blow away!' : s.boss <= 34 ? `So close: it had ${Math.max(1, Math.round(s.boss))}% left.` : s.boss >= 100 ? 'You didn’t hurt it yet.' : `It had ${Math.round(s.boss)}% left.`;
+    const they = act.they ? 'they' : 'it';
+    const near = s.last ? 'One blow away!' : s.boss <= 34 ? `So close: ${they} had ${Math.max(1, Math.round(s.boss))}% left.` : s.boss >= 100 ? `You didn’t hurt ${act.they ? 'them' : 'it'} yet.` : `${act.they ? 'They' : 'It'} had ${Math.round(s.boss)}% left.`;
     card = document.createElement('section');
     card.className = 'poster lost-card';
     card.innerHTML = `
-      <h2 class="poster-title"><span class="poster-title-top">IT READ YOU</span></h2>
+      <h2 class="poster-title"><span class="poster-title-top">${act.they ? 'THEY' : 'IT'} READ YOU</span></h2>
       <p class="poster-verdict">${near}</p>
       <hr class="poster-rule">
       <p class="poster-line">${act.lost[why] ?? 'Teach it a habit first. Then break it.'}</p>
@@ -349,7 +401,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
         <button class="btn btn-primary" type="button" data-go="again">TRY AGAIN</button>
         <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
       </div>
-      ${mayGoSlower(now, id) && !slower ? '<div class="poster-offer"><p>Too fast? Play it a little slower.</p><button class="btn btn-secondary" type="button" data-go="slower">SLOWER</button></div>' : ''}`;
+      ${(boss ? bossMayGoSlower(now, boss) : mayGoSlower(now, id)) && !slower ? '<div class="poster-offer"><p>Too fast? Play it a little slower.</p><button class="btn btn-secondary" type="button" data-go="slower">SLOWER</button></div>' : ''}`;
     applyLevelColors(card, act);
     app.ui.appendChild(card);
     card.querySelector('[data-go="again"]').addEventListener('click', () => again());
@@ -359,7 +411,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
       app.go('title');
     });
     card.querySelector('[data-go="again"]').focus({ preventScroll: true });
-    say(`It read you. ${near}`);
+    say(`${act.they ? 'They' : 'It'} read you. ${near}`);
   }
 
   const model = (gdt) => ({ L: layout(), s, dt: gdt, dpr: app.stage.dpr, fx, phase, phaseTime, help, touch, calm: app.reducedMotion(), slow, playing: phase === 'play' && !banner, time: performance.now() / 1000 });
@@ -415,8 +467,8 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
         if (!help?.hold) {
           gdt = dt;
           game.update(dt);
-          react();
         }
+        react(); // also while the help stops the clock: the first turn has to show its claw
       } else help = null;
       view.update(dt * tempo, model(gdt));
       if (phase === 'end' && !banner && phaseTime >= endIn) finish();
@@ -452,7 +504,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
       drawBanner(ctx, L, banner, P);
     },
 
-    debug: () => ({ act: id, phase, state: s, banner, help, paused, freeze, game, slow }),
+    debug: () => ({ act: id, boss, phase, state: s, banner, help, paused, freeze, game, slow }),
     pause,
     tapOrigin: () => view.tapOrigin?.(layout()) ?? { x: layout().arena.cx, y: layout().arena.cy, deadZone: 1 },
     exit() {

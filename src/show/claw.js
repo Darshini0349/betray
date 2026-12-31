@@ -2,11 +2,19 @@
 //   Go there: it strikes at once. A small hit, but it learns you, and your next lie is stronger.
 //   Go somewhere else when it's sure: it grabs nothing, and that hurts it.
 // Nothing here waits: every press is answered in the same moment.
+//
+// Four bosses can stand here (`boss`). minds.js decides where the claws go. This file works out what
+// that does to you and to it:
+//   a fake claw (the Actor): walk INTO it, that's the lie. Run from it, and it tricked you.
+//   two claws (the Twins): while they agree, nothing hurts them. Step away and they split. Then either one
+//   can grab you, but if both miss you while they're sure, they crash.
+//   no claw yet, and a closed spot (the Conductor): it listens. Notes it expected make your lie stronger.
 
 import { createRng, randomSeed } from '../engine/rng.js';
-import { createCore, createReader, LINE, clamp01, mix } from './shared.js';
+import { createCore, LINE, clamp01, mix } from './shared.js';
+import { MINDS, SPOTS } from './minds.js';
 
-export const SPOTS = ['left', 'right', 'up', 'down'];
+export { SPOTS };
 
 export const CLAW = {
   clock: [2.1, 1.5, 1.1], // seconds to choose, per stage of its temper
@@ -14,17 +22,22 @@ export const CLAW = {
   grab: [3, 5], // you went where it waited: when it's unsure, when it's sure
   hit: 18, // the last blow missed
   unsure: 9, // you ran before it was sure
+  keep: false, // ... and you keep the pot
+  tricked: 12, // you ran from a fake claw
+  split: 3, // you stepped away from the Twins: they don't agree any more
   slow: 14, // you didn't choose
   lie: 4.6, // x the pot, x how sure it was
+  crash: 1.8, // x that, when two claws hit each other
   last: { clock: 2.6, swap: 0.42, back: 18 }, // the last blow: its claw jumps around
 };
 
-export function createClaw({ seed = randomSeed(), slow = 1 } = {}) {
+export function createClaw({ seed = randomSeed(), slow = 1, boss = 'counter' } = {}) {
   const rng = createRng(seed);
   const core = createCore();
-  const reader = createReader(SPOTS, {}, rng);
+  const mind = MINDS[boss].make(rng);
+  const R = { ...CLAW, ...MINDS[boss].rules };
   const s = core.state;
-  Object.assign(s, { phase: 'choose', turn: 0, guess: null, sure: 0.25, clock: 1, t: 0, spot: null, moves: { left: 0, right: 0, up: 0, down: 0 }, result: null });
+  Object.assign(s, { phase: 'choose', turn: 0, guess: null, sure: 0.25, claws: [], fake: false, watch: false, closed: null, agree: false, ready: false, clock: 1, t: 0, spot: null, moves: { left: 0, right: 0, up: 0, down: 0 }, result: null, caught: 0, crashes: 0 });
 
   function next() {
     s.turn += 1;
@@ -33,16 +46,16 @@ export function createClaw({ seed = randomSeed(), slow = 1 } = {}) {
     s.t = 0;
     if (s.last) {
       s.phase = 'last';
-      s.clock = CLAW.last.clock * slow;
-      s.sure = 0.99;
+      s.clock = R.last.clock * slow;
       s.guess = rng.pick(SPOTS);
-      s.swapIn = CLAW.last.swap * slow;
+      Object.assign(s, { sure: 0.99, claws: [s.guess], fake: false, watch: false, closed: null, agree: false, ready: false });
+      s.swapIn = R.last.swap * slow;
     } else {
       s.phase = 'choose';
-      Object.assign(s, reader.guess());
-      s.clock = CLAW.clock[s.stage] * slow;
+      Object.assign(s, mind.attack());
+      s.clock = R.clock[s.stage] * slow;
     }
-    core.say('turn', { guess: s.guess, sure: s.sure, last: s.last });
+    core.say('turn', { guess: s.guess, sure: s.sure, last: s.last, fake: s.fake });
   }
 
   function rest(result) {
@@ -61,26 +74,48 @@ export function createClaw({ seed = randomSeed(), slow = 1 } = {}) {
         core.win();
         s.phase = 'done';
       } else {
-        core.hurt(CLAW.hit, { spot: dir, why: 'last' });
-        if (!s.over) core.recover(CLAW.last.back);
+        core.hurt(R.hit, { spot: dir, why: 'last' });
+        if (!s.over) core.recover(R.last.back);
         rest('hurt');
       }
       return;
     }
     if (s.phase !== 'choose') return;
+    if (dir === s.closed) {
+      core.say('blocked', { spot: dir }); // it costs nothing, and the clock keeps running
+      return;
+    }
     s.spot = dir;
     s.moves[dir] += 1;
-    reader.learn(dir);
-    if (dir === s.guess) {
-      core.grab(mix(CLAW.grab[0], CLAW.grab[1], (s.sure - 0.25) / 0.6), { spot: dir });
-      rest('grab');
-    } else if (s.sure >= LINE) {
-      core.wound(CLAW.lie * s.pot * (0.75 + 0.5 * clamp01((s.sure - LINE) / 0.3)), { spot: dir, guess: s.guess, sure: s.sure });
-      rest('lie');
-    } else {
-      core.hurt(CLAW.unsure, { spot: dir, why: 'unsure' });
-      rest('hurt');
+    rest(strike(dir));
+    mind.learn(dir, s.result);
+  }
+
+  // You moved: who did it hurt?
+  function strike(spot) {
+    const { guess, sure, claws, fake } = s;
+    const there = claws.length ? claws.includes(spot) : spot === guess;
+    const crash = claws.length > 1 && !there;
+    if (fake && !there) {
+      core.hurt(R.tricked, { spot, why: 'tricked' });
+      return 'hurt';
     }
+    if (there && !fake) {
+      core.grab(mix(R.grab[0], R.grab[1], (sure - 0.25) / 0.6), { spot });
+      return 'grab';
+    }
+    if (s.agree && sure >= LINE) {
+      core.hurt(R.split, { spot, why: 'split', keep: true });
+      return 'hurt';
+    }
+    if (sure >= LINE) {
+      if (fake) s.caught += 1;
+      if (crash) s.crashes += 1;
+      core.wound(R.lie * s.pot * (0.75 + 0.5 * clamp01((sure - LINE) / 0.3)) * (crash ? R.crash : 1), { spot, guess, sure, fake, crash });
+      return 'lie';
+    }
+    core.hurt(R.unsure, { spot, why: 'unsure', keep: R.keep });
+    return 'hurt';
   }
 
   function update(dt) {
@@ -88,23 +123,24 @@ export function createClaw({ seed = randomSeed(), slow = 1 } = {}) {
     s.time += dt;
     s.t += dt;
     if (s.phase === 'choose' && s.t >= s.clock) {
-      core.hurt(CLAW.slow, { spot: null, why: 'slow' });
+      core.hurt(R.slow, { spot: null, why: 'slow' });
       rest('hurt');
     } else if (s.phase === 'last') {
       s.swapIn -= dt;
       if (s.swapIn <= 0) {
-        s.swapIn += CLAW.last.swap * slow;
+        s.swapIn += R.last.swap * slow;
         s.guess = rng.pick(SPOTS.filter((d) => d !== s.guess));
+        s.claws = [s.guess];
         core.say('swap', { guess: s.guess });
       }
       if (s.t >= s.clock) {
-        core.hurt(CLAW.slow, { spot: null, why: 'slow' });
-        if (!s.over) core.recover(CLAW.last.back);
+        core.hurt(R.slow, { spot: null, why: 'slow' });
+        if (!s.over) core.recover(R.last.back);
         rest('hurt');
       }
     } else if (s.phase === 'rest' && s.t >= CLAW.beat) next();
   }
 
   next();
-  return { state: s, press, update, events: core.events, memory: reader.weights };
+  return { state: s, press, update, events: core.events, memory: mind.memory };
 }

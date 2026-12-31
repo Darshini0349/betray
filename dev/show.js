@@ -3,6 +3,7 @@
 //   const S = createShow(window.__betray);
 //   S.start(1); S.until((d) => d.state.result === 'grab'); await S.D.shotFull('acts/grab');
 //   S.play(1)   // the whole act, won
+//   S.start(1, { boss: 'twins' }); S.play(1)   // Act I against another boss
 
 import { createDriver } from './drive.js';
 
@@ -15,9 +16,9 @@ export function createShow(A) {
   const dbg = () => A.screen.debug();
 
   // taught: skip the live help. moves: what the boss remembers from the acts before.
-  function start(act, { taught = true, retry = false, ...show } = {}) {
-    A.save.set({ show: { act: 3, moves: { 1: { left: 7, right: 12, up: 4, down: 3 }, 2: { left: 5, right: 9, up: 6 } }, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: taught ? { 1: true, 2: true, 3: true } : {}, ...show } });
-    A.go('act', { act, retry }, { instant: true });
+  function start(act, { taught = true, retry = false, boss = null, ...show } = {}) {
+    A.save.set({ show: { act: 3, moves: { 1: { left: 7, right: 12, up: 4, down: 3 }, 2: { left: 5, right: 9, up: 6 } }, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: taught ? { 1: true, 2: true, 3: true } : {}, bosses: boss && taught ? { [boss]: { taught: true } } : {}, ...show } });
+    A.go('act', { act, retry, boss }, { instant: true });
     A.step(0.5);
     if (!retry) {
       key('Space');
@@ -36,6 +37,20 @@ export function createShow(A) {
     return false;
   }
 
+  // Act I: what a good player does against each boss, from what can be seen on the stage.
+  function wise(s, boss, pot) {
+    const spots = ['up', 'left', 'right', 'down'];
+    const free = spots.find((d) => !s.claws.includes(d) && d !== s.closed);
+    const sure = s.sure >= 0.55;
+    if (boss === 'conductor') {
+      const song = ['left', 'right', 'up'];
+      return sure && s.pot >= pot ? (song.find((d) => d !== s.closed && !s.claws.includes(d)) ?? free) : song[(song.indexOf(s.closed) + 1) % 3];
+    }
+    if (boss === 'actor' && s.watch) return s.fake || s.pot < 2 ? s.guess : free;
+    if (boss === 'twins') return s.agree ? (s.ready && s.pot >= pot ? free : s.guess) : sure ? free : s.guess;
+    return sure && s.pot >= pot ? free : s.guess;
+  }
+
   // Plays well: close calls until the pot is `pot`, then a lie. lose: does nothing.
   function bot(act, { pot = 3 } = {}) {
     const other = (list, no) => list.find((d) => d !== no);
@@ -45,7 +60,7 @@ export function createShow(A) {
       if (d.phase !== 'play' || d.banner || d.freeze > 0) return;
       const lie = s.sure >= 0.55 && s.pot >= pot;
       if (act === 1) {
-        if (s.phase === 'choose' && s.t > 0.25) key(lie ? other(['up', 'left', 'right', 'down'], s.guess) : s.guess);
+        if (s.phase === 'choose' && (s.t > 0.25 || d.help?.hold)) key(wise(s, d.boss, pot));
         else if (s.phase === 'last' && s.t > 0.5) key(other(['up', 'left', 'right', 'down'], s.guess));
       } else if (act === 2) {
         const left = s.clock - s.t;

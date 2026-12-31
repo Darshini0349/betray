@@ -88,6 +88,8 @@ Installing needs a secure address: the live site or `localhost`, not a Wi-Fi add
 
 - The numbers (how fast, how hard it hits, how long "the last moment" is) are at the top of `src/show/claw.js`,
   `src/show/chase.js` and `src/show/mirror.js`. The words and colours are in `src/show/acts.js`.
+- The other bosses of Act I (the Conductor, the Actor, the Twins): how they think is in `src/show/minds.js`, their words
+  and colours in `src/show/bosses.js`. To open one: http://localhost:5530/?boss=twins (dev server only).
 - After a change, run `npm test` and `node dev/showBots.mjs`: it shows how often each kind of player wins.
 - To open an act straight away: http://localhost:5530/?act=2 (dev server only).
 

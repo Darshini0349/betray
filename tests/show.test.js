@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { CLAW, createClaw, SPOTS } from '../src/show/claw.js';
 import { CHASE, createChase, WAYS } from '../src/show/chase.js';
 import { createMirror, MIRROR, MIRRORS } from '../src/show/mirror.js';
-import { LINE, POT_MAX } from '../src/show/shared.js';
+import { createReader, LINE, POT_MAX } from '../src/show/shared.js';
+import { createRng } from '../src/engine/rng.js';
 import { afterAct, freshRun, habitsBefore, isOpen, mayGoSlower, readRun } from '../src/show/run.js';
 import { acts, getAct, noteFor } from '../src/show/acts.js';
 import { inviteText, winText } from '../src/show/invite.js';
@@ -16,6 +17,127 @@ const wait = (g, test, max = 20) => {
   expect(test(g.state)).toBe(true);
 };
 const types = (g) => g.events().map((e) => e.type);
+
+describe('how sure it is of you (Acts I and II)', () => {
+  const make = (seed = 1, options = {}) => createReader(SPOTS, options, createRng(seed));
+  const after = (reader, ...moves) => (moves.forEach((m) => reader.learn(m)), reader);
+  const percent = (reader) => Math.round(100 * reader.guess().sure);
+  const wander = (seed, n) => {
+    const rng = createRng(seed);
+    return Array.from({ length: n }, () => rng.pick(SPOTS));
+  };
+
+  it('the same way again and again: 25, 46, 58, 66, 71%, and never more than 87%', () => {
+    const reader = make();
+    const seen = [0, 1, 2, 3, 4].map(() => {
+      const p = percent(reader);
+      reader.learn('left');
+      return p;
+    });
+    expect(seen).toEqual([25, 46, 58, 66, 71]);
+    expect(reader.guess().guess).toBe('left');
+    after(reader, ...Array(100).fill('left'));
+    expect(reader.guess().sure).toBeCloseTo(5.25 / 6, 6); // it knows you well: as sure as it ever was
+  });
+
+  it('one move never makes it sure, in either act', () => {
+    for (const way of SPOTS) expect(after(make(), way).guess().sure).toBeLessThan(LINE);
+    for (let seed = 1; seed <= 20; seed++) {
+      const g = createClaw({ seed });
+      g.press(g.state.guess);
+      wait(g, (s) => s.phase === 'choose');
+      expect(g.state.sure).toBeLessThan(LINE);
+      const h = createChase({ seed, habits: { left: 5, right: 9, up: 4 } });
+      wait(h, (s) => s.phase === 'come');
+      h.press(h.state.guess);
+      wait(h, (s) => s.phase === 'run');
+      wait(h, (s) => s.phase === 'come');
+      expect(h.state.sure).toBeLessThan(LINE);
+    }
+  });
+
+  it('keeps a chance for every way: together 1, and the best one is how sure it is', () => {
+    expect(make().chances()).toEqual({ left: 0.25, right: 0.25, up: 0.25, down: 0.25 });
+    for (let seed = 1; seed <= 20; seed++) {
+      const reader = make(seed);
+      for (const m of wander(seed + 50, 60)) {
+        reader.learn(m);
+        const chance = reader.chances();
+        const { guess, sure } = reader.guess();
+        expect(SPOTS.reduce((sum, d) => sum + chance[d], 0)).toBeCloseTo(1, 10);
+        expect(chance[guess]).toBeCloseTo(sure, 8);
+        expect(sure).toBe(Math.max(...Object.values(chance)));
+      }
+    }
+  });
+
+  it('after every move that way gets likelier, and the others less', () => {
+    const reader = make();
+    for (const m of wander(9, 80)) {
+      const before = reader.chances();
+      reader.learn(m);
+      const now = reader.chances();
+      for (const d of SPOTS) (d === m ? expect(now[d]).toBeGreaterThan(before[d]) : expect(now[d]).toBeLessThan(before[d]));
+    }
+  });
+
+  it('learning move by move gives the same as working it out from all of them at once', () => {
+    const moves = wander(4, 25);
+    const chance = after(make(), ...moves).chances();
+    const seen = (d) => moves.reduce((sum, m, i) => sum + (m === d ? 0.8 ** (moves.length - 1 - i) : 0), 0);
+    const belief = Object.fromEntries(SPOTS.map((d) => [d, seen(d) + 0.5 * 0.8 ** moves.length + 0.25]));
+    const total = Object.values(belief).reduce((a, b) => a + b, 0);
+    for (const d of SPOTS) expect(chance[d]).toBeCloseTo(belief[d] / total, 10);
+  });
+
+  it('is honest: what it says is about how often it is right, from the first turns on', () => {
+    // 1,500 players who go LEFT more often than not, but not always
+    const sums = { first: [0, 0, 0], all: [0, 0, 0] };
+    for (let g = 0; g < 1500; g++) {
+      const [reader, me] = [make(g), createRng(g + 7e5)];
+      for (let t = 0; t < 25; t++) {
+        const { guess, sure } = reader.guess();
+        const move = me.next() < 0.5 ? 'left' : me.pick(SPOTS);
+        for (const part of t === 0 ? [] : t < 4 ? ['first', 'all'] : ['all']) {
+          sums[part][0] += sure;
+          sums[part][1] += guess === move;
+          sums[part][2] += 1;
+        }
+        reader.learn(move);
+      }
+    }
+    for (const [says, right, n] of Object.values(sums)) expect(Math.abs(says - right) / n).toBeLessThan(0.04);
+  });
+
+  it('a new habit replaces the old one', () => {
+    const reader = after(make(), ...Array(6).fill('left'), 'up');
+    expect(reader.guess().guess).toBe('left'); // one other move doesn't change its mind
+    after(reader, 'up', 'up', 'up');
+    expect(reader.guess().guess).toBe('up');
+  });
+
+  it('what it knows from an earlier act counts; its doubt does not', () => {
+    const known = make(1, { start: { up: 1 } });
+    expect(known.guess()).toMatchObject({ guess: 'up' });
+    expect(known.guess().sure).toBeGreaterThan(0.25);
+    expect(make().weights()).toEqual({ left: 0, right: 0, up: 0, down: 0 });
+    expect(percent(after(make(1, { doubt: 0 }), 'left'))).toBe(63); // without doubt: sure after one move
+  });
+
+  it('the same seed gives the same guesses, two bosses share nothing, and unknown moves are refused', () => {
+    const guesses = (seed) => {
+      const reader = make(seed);
+      return wander(3, 40).map((m) => (reader.learn(m), reader.guess().guess));
+    };
+    expect(guesses(8)).toEqual(guesses(8));
+    const [one, two] = [make(), make()];
+    after(one, 'left', 'left');
+    expect(two.chances().left).toBe(0.25);
+    const before = one.chances();
+    expect(() => one.learn('sideways')).toThrow('Unknown move');
+    expect(one.chances()).toEqual(before);
+  });
+});
 
 describe('Act I: the claw', () => {
   // Go where it waits: it strikes in the same moment, and the next turn comes after a short pause.
@@ -66,7 +188,7 @@ describe('Act I: the claw', () => {
     early.press(other(SPOTS, early.state.guess));
     expect(early.state).toMatchObject({ boss: 100, you: 100 - CLAW.unsure, pot: 1 });
 
-    const damage = [1, 3].map((n) => {
+    const damage = [2, 4].map((n) => {
       const g = createClaw({ seed: 1 });
       for (let i = 0; i < n; i++) feed(g);
       wait(g, (s) => s.phase === 'choose');
@@ -160,10 +282,13 @@ describe('Act II: the chase', () => {
 
     const h = createChase({ seed: 2 });
     comes(h);
-    late(h);
-    h.press(h.state.guess);
-    wait(h, (s) => s.phase === 'run');
-    comes(h);
+    for (let i = 0; i < 2; i++) {
+      expect(h.state.sure).toBeLessThan(LINE); // going its way once isn't enough
+      late(h);
+      h.press(h.state.guess);
+      wait(h, (s) => s.phase === 'run');
+      comes(h);
+    }
     const before = h.state.boss;
     expect(h.state.sure).toBeGreaterThanOrEqual(LINE);
     h.press(other(WAYS, h.state.guess));

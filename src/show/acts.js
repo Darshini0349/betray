@@ -10,6 +10,7 @@ import { createClawView } from './clawView.js';
 import { createChaseView } from './chaseView.js';
 import { createMirrorView } from './mirrorView.js';
 import { LINE } from './shared.js';
+import { getBoss } from './bosses.js';
 
 const CLAW_WAYS = { left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN' };
 const CHASE_WAYS = { left: 'LEFT', right: 'RIGHT', up: 'JUMP' };
@@ -146,6 +147,13 @@ const mirror = {
 
 export const acts = [claw, chase, mirror];
 export const getAct = (id) => acts.find((a) => a.id === id) ?? null;
+
+// Act I against another boss: the same stage and rules, with its own mind, face and words.
+export function actAgainst(id) {
+  const boss = getBoss(id);
+  if (!boss) return null;
+  return { ...claw, ...boss, lost: { ...claw.lost, ...boss.lost }, start: ({ slow }) => createClaw({ slow, boss: id }) };
+}
 
 // The note's words for this device.
 export function noteFor(act, touch) {

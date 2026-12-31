@@ -1,6 +1,7 @@
 // How often do different players win? sd = how badly they time things (s); react = seconds to see and act.
 const base = '../src/show/'; // run: node dev/showBots.mjs (the sizes of the mistakes are guesses)
 const { createClaw, SPOTS } = await import(base + 'claw.js');
+const { MINDS } = await import(base + 'minds.js');
 const { createChase, WAYS } = await import(base + 'chase.js');
 const { createMirror, MIRRORS } = await import(base + 'mirror.js');
 const N = 400, dt = 1 / 60;
@@ -8,21 +9,30 @@ const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.283
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const players = { masher: { sd: 0.2, react: 0.35, mash: true }, careful: { sd: 0.1, react: 0.4, never: true }, novice: { sd: 0.13, react: 0.42, pot: 2, slip: 0.12 }, okay: { sd: 0.085, react: 0.34, pot: 3, slip: 0.05 }, good: { sd: 0.05, react: 0.28, pot: 4, slip: 0.02 } };
 
-function claw(p, seed) {
-  const g = createClaw({ seed }); const s = g.state; let plan = null, turn = 0;
+// misread: how often a player looks at the Actor's eyes and gets it wrong. careful: never lies.
+const MISREAD = { masher: 0.5, careful: 0.5, novice: 0.2, okay: 0.07, good: 0.02 };
+const claw = (boss) => (p, seed, who) => {
+  const g = createClaw({ seed, boss }); const s = g.state; let plan = null, turn = 0;
+  const song = [...SPOTS].sort(() => Math.random() - 0.5).slice(0, 3); // for the Conductor
   while (!s.over && s.time < 400) {
-    if (s.turn !== turn && (s.phase === 'choose' || s.phase === 'last')) { turn = s.turn; plan = { at: p.react + Math.abs(gauss()) * 0.12 }; }
+    if (s.turn !== turn && (s.phase === 'choose' || s.phase === 'last')) { turn = s.turn; plan = { at: p.react + Math.abs(gauss()) * 0.12 + (s.watch ? 0.12 : 0) }; }
     if (s.phase === 'choose' && plan && s.t >= plan.at) {
-      let dir = s.guess;
-      if (p.mash) dir = pick(SPOTS);
-      else if (s.sure >= 0.55 && s.pot >= p.pot && !p.never) dir = pick(SPOTS.filter((d) => d !== s.guess));
-      if (Math.random() < (p.slip ?? 0)) dir = pick(SPOTS);
+      const open = SPOTS.filter((d) => d !== s.closed), free = open.filter((d) => !s.claws.includes(d));
+      const sure = s.sure >= 0.55, strong = s.pot >= p.pot;
+      let dir = s.guess; // going along with it
+      if (p.mash) dir = pick(open);
+      else if (boss === 'conductor') dir = !p.never && s.claws.length && strong ? (free.find((d) => song.includes(d)) ?? free[0]) : song[(song.indexOf(s.closed) + 1) % 3];
+      else if (p.never) dir = s.guess;
+      else if (s.watch) { const fake = Math.random() < MISREAD[who] ? !s.fake : s.fake; dir = fake || s.pot < Math.min(2, p.pot) ? s.guess : pick(free); }
+      else if (boss === 'twins') dir = s.agree ? (s.ready && strong ? pick(free) : s.guess) : sure ? pick(free) : s.guess;
+      else if (sure && strong) dir = pick(free);
+      if (Math.random() < (p.slip ?? 0)) dir = pick(open);
       plan = null; g.press(dir);
     } else if (s.phase === 'last' && plan && s.t >= 0.6) { plan = null; const was = s.guess; g.press(pick(SPOTS.filter((d) => d !== was))); }
     g.update(dt); g.events();
   }
   return s;
-}
+};
 function chase(p, seed) {
   const g = createChase({ seed, habits: { left: 5, right: 9, up: 4 } }); const s = g.state; let plan = null, n = 0;
   while (!s.over && s.time < 400) {
@@ -57,12 +67,12 @@ function mirror(p, seed) {
   }
   return s;
 }
-for (const [name, play] of Object.entries({ claw, chase, mirror })) {
+for (const [name, play] of Object.entries({ ...Object.fromEntries(Object.keys(MINDS).map((b) => [b, claw(b)])), chase, mirror })) {
   console.log(name);
   for (const [who, p] of Object.entries(players)) {
     if (p.never && name === 'mirror') continue;
     let w = 0, t = 0, close = 0, lies = 0, hits = 0, best = 0;
-    for (let i = 0; i < N; i++) { const s = play(p, i * 7 + 1); w += s.won; t += s.time; close += s.close; lies += s.lies; hits += s.hits; best += s.best; }
+    for (let i = 0; i < N; i++) { const s = play(p, i * 7 + 1, who); w += s.won; t += s.time; close += s.close; lies += s.lies; hits += s.hits; best += s.best; }
     console.log(`  ${who.padEnd(8)} wins ${(100 * w / N).toFixed(0).padStart(3)}%  ${(t / N).toFixed(0)}s  close ${(close / N).toFixed(1)}  lies ${(lies / N).toFixed(1)}  hits ${(hits / N).toFixed(1)}  best ${(best / N).toFixed(0)}`);
   }
 }

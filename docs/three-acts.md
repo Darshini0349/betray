@@ -14,6 +14,9 @@ colours, and good play meant being hit in up to 82% of turns for about 3 health)
 ## The same in every act
 
 - **It learns you.** It shows where it thinks you'll go, and how sure it is.
+  It starts with some doubt that fades as it gets to know you (`doubt` in `src/show/shared.js`): one move never makes it
+  sure. The same way again and again gives 25, 46, 58, 66, 71 ... 87%. (Until 2026-12-31 one move gave 63%, and in the
+  first turns it said 59% and was right 46% of the time.)
 - **Going along with it** makes your lie grow: x2 ... x5. In Act I that costs a small hit (3 to 5 health) and it happens in the
   same moment you press. In Acts II and III you must slip away at the last moment: a close call, no damage.
   (Until 2026-12-31 Act I had a closing ring and "NOW!" too. The user found it too slow: the claw must answer the press.)
@@ -21,6 +24,28 @@ colours, and good play meant being hit in up to 82% of turns for about 3 health)
 - **Danger:** one mistake costs 9 to 20 health and the whole pot.
 - **It gets angry** at two thirds and one third of its health: faster, new light, more drums.
 - **One last blow** in slow motion. Miss it, and it stands up again.
+
+## The other bosses of Act I
+
+They open on the PLAY card once Act I is won. Same stage, same presses, but each one predicts and attacks in its own way,
+so each one has to be fooled in its own way. They aren't part of the story, and the Counter (the first boss) is unchanged.
+
+| Boss | What it learns | How it attacks | How to beat it |
+| --- | --- | --- | --- |
+| The Counter | where you go most | one honest claw | go there until it's sure, then go somewhere else |
+| The Conductor | the order you go in, up to three moves back | hides its claw until it's sure; your last spot is closed | play it a pattern, and break it when the claw comes out |
+| The Actor | where you go most | after your first lie, about half its sure claws are empty | look at its eyes: on the claw = real, run; on you = fake, walk in |
+| The Twins | one your habit, one your last move | two claws; while they agree nothing hurts them | step away once so they split, then dodge both: they crash (x1.8) |
+
+No boss knows your move before you make it, and everything it decides can be seen on the stage.
+
+200 games each, a player with 12% and 3% slips (`tests/bosses.test.js` keeps these true):
+
+| Boss | Presses anything | Played like the Counter | Played its own way |
+| --- | --- | --- | --- |
+| The Conductor | 2% | 3%, 4% | 90%, 99% |
+| The Actor | 0% | 46%, 57% | 95%, 100% |
+| The Twins | 0% | 0%, 0% | 85%, 100% |
 
 ## What ties them together
 
@@ -35,8 +60,8 @@ colours, and good play meant being hit in up to 82% of turns for about 3 health)
 | --- | --- | --- | --- |
 | Presses anything | 0% | 0% | 0% |
 | Only plays safe, never lies | 0% | 0% | can't |
-| Knows the rules, slow and clumsy | 93% | 83% | 86% |
-| Knows the rules, okay timing | 100% | 100% | 98% |
+| Knows the rules, slow and clumsy | 83% | 82% | 87% |
+| Knows the rules, okay timing | 99% | 100% | 98% |
 
 Real people are worse than these bots while they learn. After two losses in a row the card offers a slower game.
 If it's too easy: `grab` in `src/show/claw.js`, `hit`, `window` and `lie` in `chase.js` and `mirror.js`, all at the top.
@@ -45,6 +70,8 @@ If it's too easy: `grab` in `src/show/claw.js`, `hit`, `window` and `lie` in `ch
 
 - `src/show/`: the rules (`claw.js`, `chase.js`, `mirror.js`), the stages (`...View.js`), the words (`acts.js`), the screen that
   plays them, the scenes, the end card, INVITE FRIENDS and the progress (`run.js`).
-- `tests/show.test.js`, `dev/show.js` (plays by itself, takes pictures), `http://localhost:5530/?act=2`.
+- `minds.js` (how each boss of Act I thinks and attacks) and `bosses.js` (their faces, colours and words).
+- `tests/show.test.js`, `tests/bosses.test.js`, `dev/show.js` (plays by itself, takes pictures), `http://localhost:5530/?act=2`,
+  `http://localhost:5530/?boss=actor` (also `conductor`, `twins`).
 - The ten old acts are still in the folder (`src/levels`, `src/brains` and their screens) but the game doesn't use them.
   They can go once the user likes the three acts.
