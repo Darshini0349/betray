@@ -3,6 +3,7 @@
 //
 // - On the first visit it keeps a copy of the game, so the app also opens without internet.
 // - With internet, the page itself always comes fresh: a new version shows at the next start.
+//   'no-cache' asks the site every time. Without it the browser may keep the old page for 10 minutes.
 // - A new version's copy replaces the old one only when no window still uses the old one.
 
 const VERSION = '__VERSION__';
@@ -26,7 +27,7 @@ async function page(request) {
   const copy = await caches.match(PAGE, { ignoreVary: true });
   if (!copy) return fetch(request);
   const late = new Promise((done) => setTimeout(done, 4000, copy));
-  const fresh = fetch(request).then((r) => (r.ok ? r : copy), () => copy);
+  const fresh = fetch(request.url, { cache: 'no-cache' }).then((r) => (r.ok && !r.redirected ? r : copy), () => copy);
   return Promise.race([fresh, late]);
 }
 

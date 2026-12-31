@@ -10,6 +10,8 @@ import { createApp } from './ui/app.js';
 import { getAct } from './show/acts.js';
 import { watchInstall } from './ui/install.js';
 import { invitedTo } from './duel/session.js';
+import { watchUpdates } from './ui/update.js';
+import { BUILT } from './ui/version.js';
 
 applyThemeToCss();
 watchInstall(); // before anything else: the browser offers its install window only once
@@ -33,7 +35,8 @@ window.addEventListener('hashchange', () => invitedTo() && game.app.go('title'))
 // Handy for poking at the game from the browser console.
 window.__betray = game.app;
 
-// The finished build keeps a copy of itself, so it also opens without internet (pwa/).
+// The finished build updates itself, and keeps a copy of itself so it also opens without internet (pwa/).
+if (import.meta.env.PROD) watchUpdates(game.app, BUILT);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch(() => {}); // the game works fine without it

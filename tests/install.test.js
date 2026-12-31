@@ -96,8 +96,9 @@ function helper({ online = true, status = 200, version = 'new' } = {}) {
       delete: async (n) => stores.delete(n),
       match: async (r) => [...stores.values()].map((s) => s.get(url(r))).find(Boolean),
     },
-    fetch: (r) => {
+    fetch: (r, o) => {
       net.asked.push(url(r));
+      net.how = o?.cache;
       if (net.slow) return new Promise(() => {});
       return net.online ? Promise.resolve({ ok: net.status < 400, from: 'internet' }) : Promise.reject(new Error('offline'));
     },
@@ -118,7 +119,7 @@ function helper({ online = true, status = 200, version = 'new' } = {}) {
 
 describe('playing without internet', () => {
   it('keeps the page, code, styles and fonts, but not the spare files', () => {
-    expect(offlineFiles(['assets/a.woff', 'assets/a.woff2', 'assets/i.js', 'assets/i.css', 'font-licenses.txt', 'icons/icon-192.png', 'icons/icon-512.png', 'index.html', 'sw.js'])).toEqual([
+    expect(offlineFiles(['assets/a.woff', 'assets/a.woff2', 'assets/i.js', 'assets/i.css', 'font-licenses.txt', 'icons/icon-192.png', 'icons/icon-512.png', 'index.html', 'sw.js', 'version.json'])).toEqual([
       'assets/a.woff2',
       'assets/i.js',
       'assets/i.css',
@@ -145,6 +146,7 @@ describe('playing without internet', () => {
     const h = helper();
     await h.wait('install');
     expect((await h.get('./', 'navigate')).from).toBe('internet');
+    expect(h.net.how).toBe('no-cache'); // never the page the browser kept from ten minutes ago
     expect((await h.get('assets/index-2.js')).from).toBe('internet'); // a file only the new version has
   });
 
