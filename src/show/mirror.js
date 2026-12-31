@@ -29,9 +29,9 @@ export const MIRROR = {
   last: { clock: 3.4, back: 18 }, // the last blow: where would you run?
 };
 
-export function createMirror({ seed = randomSeed(), slow = 1, habits = {} } = {}) {
+export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits = {} } = {}) {
   const rng = createRng(seed);
-  const core = createCore();
+  const core = createCore({ harm });
   const s = core.state;
   const weight = Object.fromEntries(MIRRORS.map((m) => [m, 1 + (habits[m] ?? 0)]));
   // Your favourite way out, from Acts I and II: the answer to its last question.
@@ -104,6 +104,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, habits = {} } = {}
     }
     if (s.phase !== 'wait' && s.phase !== 'hold') return;
     if (s.phase === 'wait') {
+      core.acted(s.t);
       s.phase = 'hold';
       s.held = 0;
       core.say('hold', { spot: m });
@@ -124,6 +125,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, habits = {} } = {}
       core.say('weak', { spot: m });
       return;
     }
+    core.trick();
     const brave = s.burst - s.held <= MIRROR.warn * slow; // the mirror was already cracking
     if (m === s.at && s.leaping <= 0) {
       if (brave) core.close({ spot: m });

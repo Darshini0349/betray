@@ -12,6 +12,7 @@ import { openPauseMenu } from '../ui/pauseMenu.js';
 import { createActNote } from '../ui/actNote.js';
 import { actAgainst, getAct, noteFor } from './acts.js';
 import { getBoss } from './bosses.js';
+import { afterFight, easeFor, fairWords, levelFor, timeFor } from './fair.js';
 import { afterAct, afterBoss, bossMayGoSlower, bossRun, habitsBefore, mayGoSlower, nextBoss, readRun, SLOWER, taughtBoss } from './run.js';
 import { drawBanner, drawBars, drawEdges, drawHelp, drawPot } from './showHud.js';
 
@@ -26,9 +27,13 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
   const run = readRun(app.save.data);
   const touch = touchFirst(innerHeight > innerWidth * 1.15);
   const P = { ...paletteFor(act) };
-  const slow = (app.save.data.slowTimer ? theme.timing.slowTimer : 1) * (slower ? SLOWER : 1);
+  // How hard: what the player chose, and the level from the fights before (fair.js). It stays the same all fight.
+  const fair = app.save.data.fair !== false;
+  const level = fair ? levelFor(run, { act: id, boss }) : 0;
+  const ease = easeFor(level);
+  const slow = timeFor((app.save.data.slowTimer ? theme.timing.slowTimer : 1) * (slower ? SLOWER : 1), ease.time);
   const habits = habitsBefore(run, id);
-  const game = act.start({ slow, habits });
+  const game = act.start({ slow, harm: ease.harm, habits });
   const s = game.state;
   const fx = createEffects({ reducedMotion: app.reducedMotion, shakeOn: () => app.save.data.shake });
   const view = act.view(P, { reducedMotion: app.reducedMotion, act, habits });
@@ -50,6 +55,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
   let card = null;
   let why = null; // what hit you last
   let saved = false;
+  let fairLine = ''; // what changes in the next fight
   const shown = { you: 100, boss: 100 };
 
   const layout = () => fightLayout(app.stage.width, app.stage.height);
@@ -236,7 +242,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
           break;
         case 'hurt':
           why = e.why;
-          if (e.amount <= 4) {
+          if (e.amount <= 5) {
             // a small price (the Conductor's notes, splitting the Twins)
             freeze = 0.03;
             fx.shake(0.22);
@@ -337,7 +343,10 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
     if (saved) return;
     saved = true;
     const now = readRun(app.save.data);
-    app.save.set({ show: boss ? afterBoss(now, boss, s) : afterAct(now, id, s) });
+    const next = boss ? afterBoss(now, boss, s) : afterAct(now, id, s);
+    const show = fair ? afterFight(next, s, { used: level, slower }) : next;
+    if (fair) fairLine = fairWords(level, levelFor(show, { act: id, boss }));
+    app.save.set({ show });
   }
 
   function finish() {
@@ -368,6 +377,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
         <p><b>${tries}</b><span>${tries === 1 ? 'try' : 'tries'}</span></p>
       </div>
       <p class="poster-line">${next ? `Next: ${getBoss(next).name}. ${getBoss(next).line}.` : 'You beat every boss there is.'}</p>
+      ${fairLine ? `<p class="poster-fair">${fairLine}</p>` : ''}
       <div class="poster-actions">
         ${next ? '<button class="btn btn-primary" type="button" data-go="next">NEXT BOSS</button>' : '<button class="btn btn-primary" type="button" data-go="again">PLAY AGAIN</button>'}
         <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
@@ -397,6 +407,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
       <p class="poster-verdict">${near}</p>
       <hr class="poster-rule">
       <p class="poster-line">${act.lost[why] ?? 'Teach it a habit first. Then break it.'}</p>
+      ${fairLine ? `<p class="poster-fair">${fairLine}</p>` : ''}
       <div class="poster-actions">
         <button class="btn btn-primary" type="button" data-go="again">TRY AGAIN</button>
         <button class="btn btn-secondary" type="button" data-go="title">TITLE</button>
@@ -411,7 +422,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
       app.go('title');
     });
     card.querySelector('[data-go="again"]').focus({ preventScroll: true });
-    say(`${act.they ? 'They' : 'It'} read you. ${near}`);
+    say(`${act.they ? 'They' : 'It'} read you. ${near} ${fairLine}`);
   }
 
   const model = (gdt) => ({ L: layout(), s, dt: gdt, dpr: app.stage.dpr, fx, phase, phaseTime, help, touch, calm: app.reducedMotion(), slow, playing: phase === 'play' && !banner, time: performance.now() / 1000 });
@@ -504,7 +515,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, retry 
       drawBanner(ctx, L, banner, P);
     },
 
-    debug: () => ({ act: id, boss, phase, state: s, banner, help, paused, freeze, game, slow }),
+    debug: () => ({ act: id, boss, phase, state: s, banner, help, paused, freeze, game, slow, level, harm: ease.harm }),
     pause,
     tapOrigin: () => view.tapOrigin?.(layout()) ?? { x: layout().arena.cx, y: layout().arena.cy, deadZone: 1 },
     exit() {

@@ -29,7 +29,7 @@ const claw = {
     'When it’s sure of you, go somewhere else. It grabs nothing, and that hurts it.',
     'Lie too soon, or wait too long, and it hurts a lot more.',
   ],
-  start: ({ slow }) => createClaw({ slow }),
+  start: ({ slow, harm }) => createClaw({ slow, harm }),
   view: createClawView,
   angry: ['IT GETS FASTER', 'IT’S FURIOUS'],
   last: ['ONE LAST BLOW', 'Go where the claw is not'],
@@ -76,7 +76,7 @@ const chase = {
     'It throws its claw at the way it expects. Go there at the last moment and you slip under it: a close call.',
     'When it’s sure of you, go another way. Its claw gets stuck, and you catch up.',
   ],
-  start: ({ slow, habits }) => createChase({ slow, habits }),
+  start: ({ slow, harm, habits }) => createChase({ slow, harm, habits }),
   view: createChaseView,
   angry: ['IT FLIES FASTER', 'THE STORM IS HERE'],
   last: ['YOU CAUGHT UP', 'Jump at it when the ring turns gold'],
@@ -121,7 +121,7 @@ const mirror = {
     'Then {slide} to the mirror it hides in, and let go before it notices.',
     'Don’t hold too long: the glass breaks.',
   ],
-  start: ({ slow, habits }) => createMirror({ slow, habits }),
+  start: ({ slow, harm, habits }) => createMirror({ slow, harm, habits }),
   view: createMirrorView,
   holds: true,
   angry: ['IT MAKES A FALSE YOU', 'ONLY THE REAL ONE IS CRACKED'],
@@ -152,7 +152,7 @@ export const getAct = (id) => acts.find((a) => a.id === id) ?? null;
 export function actAgainst(id) {
   const boss = getBoss(id);
   if (!boss) return null;
-  return { ...claw, ...boss, lost: { ...claw.lost, ...boss.lost }, start: ({ slow }) => createClaw({ slow, boss: id }) };
+  return { ...claw, ...boss, lost: { ...claw.lost, ...boss.lost }, start: ({ slow, harm }) => createClaw({ slow, harm, boss: id }) };
 }
 
 // The note's words for this device.

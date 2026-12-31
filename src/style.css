@@ -890,6 +890,10 @@ button {
   .sheet-done {
     margin-top: var(--space-s);
   }
+  .version {
+    margin-top: 2px;
+    line-height: 1.1;
+  }
 }
 
 /* poster lines break between sentences, not inside them (see sentences() in resultScreen.js) */
@@ -1123,6 +1127,12 @@ button {
 .act-row:disabled {
   cursor: default;
   opacity: 0.6;
+}
+.poster .poster-fair {
+  margin: var(--space-s) 0 0;
+  font: 600 14px/1.35 var(--font-body);
+  text-align: center;
+  text-wrap: balance;
 }
 .won-card .final-stats {
   margin-bottom: var(--space-m);

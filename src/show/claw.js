@@ -28,14 +28,15 @@ export const CLAW = {
   slow: 14, // you didn't choose
   lie: 4.6, // x the pot, x how sure it was
   crash: 1.8, // x that, when two claws hit each other
+  swing: 1, // how much `harm` (fair.js) changes: less for the Conductor, its many small prices add up
   last: { clock: 2.6, swap: 0.42, back: 18 }, // the last blow: its claw jumps around
 };
 
-export function createClaw({ seed = randomSeed(), slow = 1, boss = 'counter' } = {}) {
+export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'counter' } = {}) {
   const rng = createRng(seed);
-  const core = createCore();
   const mind = MINDS[boss].make(rng);
   const R = { ...CLAW, ...MINDS[boss].rules };
+  const core = createCore({ harm: 1 + (harm - 1) * R.swing });
   const s = core.state;
   Object.assign(s, { phase: 'choose', turn: 0, guess: null, sure: 0.25, claws: [], fake: false, watch: false, closed: null, agree: false, ready: false, clock: 1, t: 0, spot: null, moves: { left: 0, right: 0, up: 0, down: 0 }, result: null, caught: 0, crashes: 0 });
 
@@ -85,6 +86,9 @@ export function createClaw({ seed = randomSeed(), slow = 1, boss = 'counter' } =
       core.say('blocked', { spot: dir }); // it costs nothing, and the clock keeps running
       return;
     }
+    core.acted(s.t);
+    // (stepping away from the Twins while they agree, or a note for the Conductor, isn't a try to fool them)
+    if (s.claws.length && !s.agree && (s.fake || !s.claws.includes(dir))) core.trick();
     s.spot = dir;
     s.moves[dir] += 1;
     rest(strike(dir));

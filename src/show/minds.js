@@ -93,7 +93,7 @@ function twins(rng) {
 
 export const MINDS = {
   counter: { make: counter, rules: {} },
-  conductor: { make: conductor, rules: { grab: [2, 4], unsure: 4, keep: true } }, // every note that surprises it costs you a little
+  conductor: { make: conductor, rules: { grab: [2, 4], unsure: 4, keep: true, swing: 0.25 } }, // every note that surprises it costs you a little
   actor: { make: actor, rules: {} },
   twins: { make: twins, rules: {} },
 };

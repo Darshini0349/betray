@@ -23,9 +23,9 @@ export const CHASE = {
   last: { lead: 1.5, window: 0.3, back: 16 }, // the leap: one jump, at the right moment
 };
 
-export function createChase({ seed = randomSeed(), slow = 1, habits = {} } = {}) {
+export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = {} } = {}) {
   const rng = createRng(seed);
-  const core = createCore();
+  const core = createCore({ harm });
   // It remembers Act I: it already has a small idea of which way you like.
   const total = Math.max(1, WAYS.reduce((n, w) => n + (habits[w] ?? 0), 0));
   const start = Object.fromEntries(WAYS.map((w) => [w, (0.8 * (habits[w] ?? 0)) / total]));
@@ -78,6 +78,10 @@ export function createChase({ seed = randomSeed(), slow = 1, habits = {} } = {})
     s.way = way;
     s.left = s.clock - s.t;
     s.moves[way] += 1;
+    if (way !== s.guess) {
+      core.acted(s.t); // (going along with it means waiting: that says nothing about how fast you are)
+      core.trick();
+    }
     core.say('turn', { way });
   }
 

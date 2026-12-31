@@ -95,6 +95,8 @@ Installing needs a secure address: the live site or `localhost`, not a Wi-Fi add
 - The other bosses of Act I (the Conductor, the Actor, the Twins): how they think is in `src/show/minds.js`, their words
   and colours in `src/show/bosses.js`. To open one: http://localhost:5530/?boss=twins (dev server only).
 - After a change, run `npm test` and `node dev/showBots.mjs`: it shows how often each kind of player wins.
+- Fair difficulty (more time and cheaper mistakes after losses, a faster game after wins) is in `src/show/fair.js`.
+  `node dev/fairBots.mjs` shows what it does to weak and strong players over many fights.
 - To open an act straight away: http://localhost:5530/?act=2 (dev server only).
 
 ## Where things are

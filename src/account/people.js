@@ -49,6 +49,7 @@ export function tidyRun(run) {
     tries: perAct(r.tries, (n) => whole(n, 99999)),
     lost: perAct(r.lost, (n) => whole(n, 99999)),
     taught: perAct(r.taught, Boolean),
+    level: Number.isFinite(r.level) ? Math.max(-1, Math.min(1, Math.round(r.level * 100) / 100)) : null,
     bosses: perBoss(r.bosses, (b) => ({ won: whole(b.won, 99999), tries: whole(b.tries, 99999), lost: whole(b.lost, 99999), best: whole(b.best, 100), taught: Boolean(b.taught) })),
   };
 }
@@ -75,6 +76,7 @@ export function mergeRuns(here, there) {
     lies: Math.max(a.lies, b.lies),
     tries: most(a.tries, b.tries),
     lost: { ...b.lost, ...a.lost },
+    level: a.level ?? b.level, // this device knows best how it goes now
     taught: Object.fromEntries([1, 2, 3].filter((n) => a.taught[n] || b.taught[n]).map((n) => [n, true])),
     bosses: Object.fromEntries(
       BOSSES.filter((id) => a.bosses[id] || b.bosses[id]).map((id) => {

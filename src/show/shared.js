@@ -61,13 +61,26 @@ export function createReader(options, { decay = 0.8, prior = 0.25, start = {}, d
 }
 
 // Health, the pot, the boss's temper and the event list: the same in every act.
-export function createCore({ you = 100, boss = 100 } = {}) {
+// harm: x everything that hurts you (fair.js). It also counts how you play, for fair.js:
+//   turns, bad (real mistakes: the pot was gone), tricks (tries to fool it), acts and actTime (how fast you act)
+export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
   let list = [];
-  const state = { you, boss, pot: 1, stage: 0, last: false, over: false, won: false, time: 0, close: 0, lies: 0, best: 0, hits: 0 };
+  const state = { you, boss, pot: 1, stage: 0, last: false, over: false, won: false, time: 0, close: 0, lies: 0, best: 0, hits: 0, turns: 0, bad: 0, tricks: 0, acts: 0, actTime: 0 };
   const say = (type, data = {}) => list.push({ type, ...data });
+  const cost = (amount) => Math.max(1, Math.round(amount * harm));
   return {
     state,
     say,
+    // You did something, this many seconds after you could. (While the live help stops the clock it's 0: that says nothing.)
+    acted(seconds) {
+      if (seconds < 0.1) return;
+      state.acts += 1;
+      state.actTime += seconds;
+    },
+    // You tried to fool it. If it worked, wound() counts the lie.
+    trick() {
+      state.tricks += 1;
+    },
     events() {
       const out = list;
       list = [];
@@ -76,12 +89,14 @@ export function createCore({ you = 100, boss = 100 } = {}) {
     // You got away at the last moment: the pot grows.
     close(data) {
       state.close += 1;
+      state.turns += 1;
       state.pot = Math.min(POT_MAX, state.pot + 1);
       say('close', { pot: state.pot, ...data });
     },
     // Act I: you let it hit you. It costs a little, but it trusts you more: the pot grows.
     grab(amount, data) {
-      const hurt = Math.round(amount);
+      const hurt = cost(amount);
+      state.turns += 1;
       state.pot = Math.min(POT_MAX, state.pot + 1);
       state.you = Math.max(0, state.you - hurt);
       say('grab', { amount: hurt, pot: state.pot, ...data });
@@ -92,11 +107,16 @@ export function createCore({ you = 100, boss = 100 } = {}) {
     },
     // It got you: health and the whole pot are gone. (keep: only health)
     hurt(amount, { keep = false, ...data } = {}) {
+      const hurt = cost(amount);
       state.hits += 1;
+      state.turns += 1;
       const lost = keep ? 1 : state.pot;
-      if (!keep) state.pot = 1;
-      state.you = Math.max(0, state.you - amount);
-      say('hurt', { amount, lost, ...data });
+      if (!keep) {
+        state.pot = 1;
+        state.bad += 1;
+      }
+      state.you = Math.max(0, state.you - hurt);
+      say('hurt', { amount: hurt, lost, ...data });
       if (state.you <= 0) {
         state.over = true;
         say('lost');
@@ -107,6 +127,7 @@ export function createCore({ you = 100, boss = 100 } = {}) {
       const pot = state.pot;
       const hurt = Math.round(amount);
       state.pot = 1;
+      state.turns += 1;
       state.lies += 1;
       state.best = Math.max(state.best, hurt);
       state.boss = Math.max(0, state.boss - hurt);

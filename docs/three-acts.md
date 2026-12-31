@@ -63,6 +63,35 @@ No boss knows your move before you make it, and everything it decides can be see
 | Knows the rules, slow and clumsy | 83% | 82% | 87% |
 | Knows the rules, okay timing | 99% | 100% | 98% |
 
+## Fair difficulty
+
+After every fight the game measures how you did (`src/show/fair.js`): turns without a mistake, tries to fool it that
+worked, how fast you act, and how the fight ended. That moves one number, your level, from -1 to +1:
+
+| Level | Time to choose | A mistake costs |
+| --- | --- | --- |
+| -1, the most help | x1.35 | x0.65 |
+| 0, the normal game | x1 | x1 |
+| +1, the hardest | x0.82 | x1.25 |
+
+- **Slowly:** at most 0.3 down after a lost fight and 0.15 up after a won one. Never harder after a loss, never easier after
+  a win, and never during a fight. The first try at an act or boss is never harder than normal.
+- **No cheating:** the boss's mind doesn't know the level. Same moves, same guesses, same fakes, same damage from your lies.
+- **The player decides:** Settings can switch it off, and it never takes time away from Slower timer or SLOWER. The card
+  after a fight says what changes.
+- Only for the Conductor a mistake changes less (`swing` in `minds.js`): its many small prices add up.
+
+24 fights in a row, 150 players of each kind (`node dev/fairBots.mjs`). Won in the normal game -> in fights 11 to 24:
+
+| Player | The Counter | The Actor | The Twins | Act II | Act III |
+| --- | --- | --- | --- | --- | --- |
+| Presses anything | 0% -> 0% | 0% -> 0% | 0% -> 0% | 0% -> 0% | 0% -> 0% |
+| Beginner, many mistakes | 7% -> 48% | 18% -> 52% | 23% -> 54% | 13% -> 66% | 24% -> 75% |
+| Slow and clumsy | 83% -> 73% | 77% -> 69% | 85% -> 69% | 83% -> 64% | 85% -> 74% |
+| Good | 100% -> 96% | 100% -> 99% | 100% -> 96% | 100% -> 100% | 98% -> 75% |
+
+The Conductor hardly changes (beginner 75% -> 70%, good 99% -> 96%).
+
 Real people are worse than these bots while they learn. After two losses in a row the card offers a slower game.
 If it's too easy: `grab` in `src/show/claw.js`, `hit`, `window` and `lie` in `chase.js` and `mirror.js`, all at the top.
 
@@ -70,6 +99,7 @@ If it's too easy: `grab` in `src/show/claw.js`, `hit`, `window` and `lie` in `ch
 
 - `src/show/`: the rules (`claw.js`, `chase.js`, `mirror.js`), the stages (`...View.js`), the words (`acts.js`), the screen that
   plays them, the scenes, the end card, INVITE FRIENDS and the progress (`run.js`).
+- `fair.js` (fair difficulty).
 - `minds.js` (how each boss of Act I thinks and attacks) and `bosses.js` (their faces, colours and words).
 - `tests/show.test.js`, `tests/bosses.test.js`, `dev/show.js` (plays by itself, takes pictures), `http://localhost:5530/?act=2`,
   `http://localhost:5530/?boss=actor` (also `conductor`, `twins`).

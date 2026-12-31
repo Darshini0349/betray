@@ -1,4 +1,4 @@
-// Settings: sound on/off, volume, screen shake, slower timer. Saved straight away.
+// Settings: sound on/off, volume, screen shake, slower timer, fair difficulty. Saved straight away.
 // Every toggle says ON or OFF in words, and its switch moves: never colour alone.
 // The last line says which version this is.
 //
@@ -35,6 +35,7 @@ export function openSettings(app, { onClose } = {}) {
       </div>
       ${row('shake', 'Screen shake', '', d.shake)}
       ${row('slowTimer', 'Slower timer', `${slow}× more time to dodge`, d.slowTimer)}
+      ${row('fair', 'Fair difficulty', 'Gets easier or harder to fit you', d.fair)}
       <button class="btn btn-primary sheet-done" type="button">DONE</button>
       <p class="version">${versionLine()}</p>`,
     onKey(e, close) {
