@@ -1,7 +1,7 @@
 // SPECIAL RULES that make a boss of Act I harder. Fights II and III have them, and the daily challenge.
 // A twist changes what you have to do, not only how fast. You can always see it, and the boss still never
 // knows your move before you make it. What a twist does in a fight: claw.js (the numbers are here),
-// minds.js (the second claw) and chase.js (Act II: pair and gap).
+// minds.js (the second claw), chase.js (Act II: pair and gap) and mirror.js (Act III: dark and swap).
 //
 //   name   on the cards     line   in one sentence     note   the first line of HOW TO PLAY
 
@@ -51,6 +51,17 @@ export const TWISTS = {
     line: () => 'Way closed? Slip under a claw.',
     note: () => 'Is a way closed? Then don’t lie: go under a claw at the last moment.',
   },
+  // Act III
+  dark: {
+    name: 'DARK GLASS',
+    line: () => 'You only see it when it leaps.',
+    note: () => 'Raise your claw and the glass goes dark. You only see it when it leaps, and where you point.',
+  },
+  swap: {
+    name: 'MOVING MIRRORS',
+    line: () => 'After a leap, mirrors change places.',
+    note: () => 'After a leap, two mirrors change places, once or twice. Follow the right one with your eyes.',
+  },
 };
 
 // Which ones make sense for whom. (The Conductor's claw already shows that it's sure, so hiding the
@@ -62,13 +73,14 @@ export const FITS = {
   twins: ['thirsty', 'swift', 'glass'],
 };
 
-// Fights I, II and III: against the other bosses of Act I, and on the roofs of Act II.
+// Fights I, II and III: against the other bosses of Act I, on the roofs of Act II, and in the mirrors of Act III.
 export const LAST_RANK = 3;
 const RANKS = {
   conductor: [[], ['guard'], ['guard', 'thirsty']],
   actor: [[], ['blind'], ['blind', 'thirsty']],
   twins: [[], ['thirsty'], ['thirsty', 'swift']],
   chase: [[], ['pair'], ['pair', 'gap']],
+  mirror: [[], ['dark'], ['dark', 'swap']],
 };
 export const twistsOf = (boss, rank = 1) => RANKS[boss]?.[rank - 1] ?? [];
 export const twistNames = (twists) => twists.map((t) => TWISTS[t].name).join(' + ');

@@ -44,6 +44,8 @@ export function createMirrorView(P, { act, habits }) {
   const claw = { x: null, y: 0, size: 1, lunge: 0 };
   const cracks = { left: null, up: null, right: null }; // { t, big }
   const seen = { left: 0, up: 1, right: 0 }; // how much of the thing each mirror shows
+  const night = { left: 0, up: 0, right: 0 }; // how dark each glass is (fights II and III)
+  let move = null; // two mirrors changing places: { pair, t, dur }
   let streak = null;
   let bite = null; // its own claw, out of a mirror
   let hurt = 0;
@@ -71,6 +73,11 @@ export function createMirrorView(P, { act, habits }) {
     const words = (text, color, big = 1) => fx.popup(text, L.w / 2, V.text + V.size * 0.3, { size: V.size * 1.25 * big, color, stroke: P.night, font: theme.font.display, weight: 900, life: 0.9, slam: big > 1, rise: 18 });
     if (e.type === 'leap') {
       streak = { from: e.from, to: e.to, t: 0 };
+    } else if (e.type === 'trade') {
+      // everything in them moves along
+      const [a, b] = e.pair;
+      for (const of of [seen, night, cracks]) [of[a], of[b]] = [of[b], of[a]];
+      move = { pair: e.pair, t: 0, dur: s.trading };
     } else if (e.type === 'wound') {
       const p = mid(e.spot);
       cracks[e.spot] = { t: 0, big: true, seed: s.lies * 13 + 5 };
@@ -90,7 +97,7 @@ export function createMirrorView(P, { act, habits }) {
         fx.shards(p.x, p.y, { count: 22, color: P.light, speed: 340, size: 7 });
       }
       bite = { spot: e.why === 'burst' ? spot : s.at, t: 0 };
-      words({ missed: 'IT WASN’T THERE', fake: 'A FALSE ONE', burst: 'THE GLASS BROKE', slow: 'TOO SLOW', wrong: 'NOT THERE' }[e.why] ?? 'CAUGHT', P.bone, 0.95);
+      words({ missed: 'IT WASN’T THERE', dark: 'IT WASN’T THERE', fake: 'A FALSE ONE', burst: 'THE GLASS BROKE', slow: 'TOO SLOW', wrong: 'NOT THERE' }[e.why] ?? 'CAUGHT', P.bone, 0.95);
       fx.popup(e.spared ? SPARED : `−${e.amount}`, p.x, p.y - V.size, { size: V.size * 1.1, color: P.blood, stroke: P.night, weight: 700, life: 0.9 });
     } else if (e.type === 'weak') words('HOLD LONGER', P.boneShade, 0.8);
     else if (e.type === 'warn') cracks[e.spot] = { t: 0, big: false, seed: s.lies * 5 + 2 };
@@ -106,8 +113,9 @@ export function createMirrorView(P, { act, habits }) {
     }
   }
 
-  function update(dt, { L, s, calm }) {
+  function update(dt, { L, s, dt: gdt, calm }) {
     const V = mirrorLayout(L);
+    if (move && ((move.t += gdt) >= move.dur || !s.dark)) move = null;
     const aim = s.phase === 'hold' ? s.aim : s.struck;
     const rest = L.tall ? { x: L.w * 0.5, y: L.h * 1.02 } : { x: L.w * 0.2, y: L.h * 0.97 }; // out of the way of the words
     const to = aim ? { x: V.mirrors[aim].x, y: V.mirrors[aim].y + V.mirrors[aim].h * 0.8 } : rest;
@@ -117,8 +125,11 @@ export function createMirrorView(P, { act, habits }) {
     claw.size = ease(claw.size, s.phase === 'hold' ? 0.72 + 0.13 * s.pot : 0.7, dt, 10);
     claw.lunge = Math.max(0, claw.lunge - dt * 3.4);
     for (const m of ORDER) {
-      const here = s.phase === 'last' ? 1 : s.at === m && s.leaping <= 0 ? 1 : s.fakes.includes(m) ? 1 : 0;
-      seen[m] = ease(seen[m], here, dt, here ? 26 : 30);
+      const lit = !s.dark || m === s.aim; // your claw is the only light
+      const real = s.at === m && s.leaping <= 0;
+      const here = s.phase === 'last' ? 1 : real && (lit || s.glimpse > 0) ? 1 : lit && s.fakes.includes(m) ? 1 : 0;
+      seen[m] = ease(seen[m], here, dt, here ? 26 : s.dark ? 12 : 30);
+      night[m] = ease(night[m], lit ? 0 : 1, dt, lit ? 24 : 14);
       const c = cracks[m];
       if (c) {
         c.t += dt;
@@ -267,13 +278,32 @@ export function createMirrorView(P, { act, habits }) {
     }
   }
 
+  // Where a mirror is now. While two change places one goes past in front, the other behind it.
+  function placeOf(V, name, tall) {
+    const m = V.mirrors[name];
+    if (!move || !move.pair.includes(name)) return { ...m, front: 0 };
+    const i = move.pair.indexOf(name);
+    const from = V.mirrors[move.pair[1 - i]];
+    const u = clamp01(move.t / move.dur);
+    const k = u * u * (3 - 2 * u);
+    const side = i ? 1 : -1;
+    const bow = Math.sin(Math.PI * k) * side;
+    const big = 1 + 0.12 * bow;
+    const [w, h] = [m.w * big, m.h * big];
+    const flat = Math.abs(from.y - m.y) < m.h * 0.3; // side by side they pass over and under, else left and right
+    const x = from.x + (m.x - from.x) * k + (flat ? 0 : bow * m.w * 0.28);
+    const y = from.y + (m.y - from.y) * k + (flat ? bow * m.h * (tall ? 0.16 : 0.14) : 0);
+    return { ...m, x, y: y + (m.h - h) / 2, w, h, front: side };
+  }
+
   function draw(ctx, { L, s, dpr, time, calm, phase, touch, help }) {
     const V = mirrorLayout(L);
     paintHall(L, V, dpr);
     ctx.drawImage(hall, 0, 0, L.w, L.h);
     const holding = s.phase === 'hold';
-    for (const name of ORDER) {
-      const m = V.mirrors[name];
+    const now = Object.fromEntries(ORDER.map((name) => [name, placeOf(V, name, L.tall)]));
+    for (const name of [...ORDER].sort((a, b) => now[a].front - now[b].front)) {
+      const m = now[name];
       const aimed = holding && s.aim === name;
       // the frame
       arch(ctx, m, m.w * 0.07);
@@ -291,6 +321,10 @@ export function createMirrorView(P, { act, habits }) {
       g.addColorStop(1, '#0a1f1c');
       ctx.fillStyle = g;
       ctx.fillRect(m.x - m.w / 2, m.y, m.w, m.h);
+      if (night[name] > 0.01) {
+        ctx.fillStyle = alpha('#020807', 0.86 * night[name]);
+        ctx.fillRect(m.x - m.w / 2, m.y, m.w, m.h);
+      }
       if (aimed) {
         ctx.fillStyle = alpha(P.brass, 0.1 + 0.035 * s.pot);
         ctx.fillRect(m.x - m.w / 2, m.y, m.w, m.h);
@@ -312,7 +346,11 @@ export function createMirrorView(P, { act, habits }) {
       ctx.fill();
       if (cracks[name]) drawBreaks(ctx, m, cracks[name], s);
       ctx.restore();
+    }
 
+    for (const name of ORDER) {
+      const m = V.mirrors[name]; // the words belong to the place, not to the mirror
+      const aimed = holding && s.aim === name;
       // your way: how often you ran there in the acts before
       const n = habits?.[name] ?? 0;
       const size = Math.max(12, V.size * (0.5 + 0.16 * clear));
@@ -379,7 +417,7 @@ export function createMirrorView(P, { act, habits }) {
         shout(ctx, L.w / 2, V.text, 'STRIKE!', V.size * 1.35, P);
       } else if (holding && s.held > 0) {
         const warn = s.warned;
-        text = warn ? 'THE GLASS IS BREAKING!' : s.known === s.aim ? `IT BELIEVES YOU: ${act.ways[s.aim]}` : 'IT WATCHES YOUR CLAW…';
+        text = warn ? 'THE GLASS IS BREAKING!' : move ? 'FOLLOW IT…' : s.known === s.aim ? `IT BELIEVES YOU: ${act.ways[s.aim]}` : 'IT WATCHES YOUR CLAW…';
         color = warn ? P.brass : P.bone;
       } else if (s.phase === 'wait') text = touch ? 'PRESS AND HOLD AN EMPTY MIRROR' : 'HOLD AN ARROW: PICK AN EMPTY MIRROR';
       else if (s.phase === 'last') text = 'WHERE WOULD YOU RUN?';

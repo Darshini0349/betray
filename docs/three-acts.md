@@ -137,7 +137,7 @@ Only the last fight is kept, until the game is closed; it is not in the save. It
 
 All three open once Act I is won, on the card behind PLAY.
 
-**Fights I, II and III.** Each other boss of Act I has three, and so does Act II (its fight I is the one in the story).
+**Fights I, II and III.** Each other boss of Act I has three, and so do Acts II and III (their fight I is the one in the story).
 II opens when you win I, III when you win II. The harder ones add a rule that changes what you do (`src/show/twists.js`); the boss still never knows your move before you make it:
 
 | Rule | What it does | Where |
@@ -149,6 +149,8 @@ II opens when you win I, III when you win II. The harder ones add a rule that ch
 | GLASS | everything hurts x1.5, you and it | only in the daily |
 | TWO CLAWS | when it's sure, claws at the way it expects and the next best one: one way is free | Chase II, III |
 | BROKEN ROOF | 3 times in 10 a way is closed, and its claws take the other two: don't lie, slip under one | Chase III |
+| DARK GLASS | while you hold your claw the mirrors are dark: you see it when it leaps, and where you point | Mirror II, III |
+| MOVING MIRRORS | after a leap the two mirrors you don't point at change places, once or twice: follow the right one | Mirror III |
 
 200 games each (`node dev/rankBots.mjs`), slow and clumsy player / good player:
 
@@ -158,12 +160,23 @@ II opens when you win I, III when you win II. The harder ones add a rule that ch
 | The Actor | 67% / 100% | 62% / 100% | 39% / 100% |
 | The Twins | 81% / 100% | 63% / 100% | 65% / 97% |
 | The Chase | 80% / 100% | 50% / 100% | 25% / 100% |
+| The Mirror | 84% / 98% | 36% / 92% | 23% / 92% |
 
 Bots see a free spot at once and don't feel time pressure, so SECOND CLAW and FAST HANDS are harder for people than these numbers.
 The first THIRSTY healed 3 for every hit: even a perfect player won 0 to 2%. A test keeps every fight winnable.
 The first BROKEN ROOF had one claw next to the closed way, so one way was still free: III was no harder than II (48% and 51%).
 On the roofs the slow player sometimes sees only the first claw. How often (20%) is a guess. With all the help of fair
-difficulty they win II 97% and III 92% of the time. The Mirror has no harder fights yet, and the daily is only Act I.
+difficulty they win II 97% and III 92% of the time.
+
+In the dark the slow player loses sight of it in 20% of the leaps and swaps, also a guess. With all the help they win II 81%
+and III 64% of the time. Whoever doesn't follow it, but points at one mirror after the other to look, does about as well in II
+and worse in III (13%). Things we tried for the Mirror and dropped:
+
+- It learns how strong your claw is when you strike, and steps aside: needs exact timing, and the slow player won 14%.
+- False reflections from the start: no harder than I.
+- Always two swaps: that puts everything back where it was, so you could look away.
+
+The daily is still only Act I.
 
 **Powers** (`powers.js`). Beating a boss gives you its power. You take one into a fight, in any act, and use it once with the
 button bottom left or Space. Win that boss's fight II, and you can use it twice.

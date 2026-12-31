@@ -1,7 +1,7 @@
 // Plays one act: the note -> the game -> won (the story goes on) or lost (one key, and you try again).
 // The rules live in claw.js, chase.js and mirror.js, the stages in the ...View.js files.
 // boss: Act I against another boss (bosses.js). It isn't part of the story: a win opens a card, not a scene.
-//   rank 2 and 3: the harder fights against it (twists.js). Act II has them too.
+//   rank 2 and 3: the harder fights against it (twists.js). Acts II and III have them too.
 // daily: the daily challenge of that day (daily.js). It changes nothing else, only its own result.
 
 import { fightLayout } from '../render/layout.js';
@@ -330,6 +330,7 @@ export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: 
           app.audio.play('windup', { confidence: e.sure });
           break;
         case 'swap':
+        case 'trade':
         case 'aim':
           app.audio.play('dash', { its: true });
           break;

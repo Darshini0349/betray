@@ -5,6 +5,7 @@
 //   S.play(1)   // the whole act, won
 //   S.start(1, { boss: 'twins' }); S.play(1)   // Act I against another boss
 //   S.start(2, { rank: 2 })                    // The Chase, fight II. Fight III: also bosses: { chase: { rank: 2 } }
+//   S.start(3, { rank: 2, act: 4 })            // The Mirror, fight II. Fight III: also bosses: { mirror: { rank: 2 } }
 
 import { createDriver } from './drive.js';
 

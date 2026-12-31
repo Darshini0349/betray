@@ -71,21 +71,34 @@ function chase(p, seed, { power = null, uses = 1, ...ease } = {}) {
   }
   return s;
 }
-function mirror(p, seed, { power = null, uses = 1, ...ease } = {}) {
+// In the dark they remember where it is (think). At every leap and every swap they may lose it, as often as they
+// misread the Actor: that is a guess. probe: they don't follow it, they point at one mirror, look, and try the next.
+function mirror(p, seed, { power = null, uses = 1, probe = false, ...ease } = {}) {
+  const who = Object.keys(players).find((k) => players[k] === p);
+  let think = 'up';
+  const follow = (e, s) => {
+    if (!s.dark) return;
+    if ((e.type !== 'leap' && e.type !== 'trade') || Math.random() < MISREAD[who]) return;
+    if (e.type === 'leap') think = e.to;
+    else if (e.pair.includes(think)) think = e.pair.find((m) => m !== think);
+  };
   const g = withPower(createMirror({ seed, ...ease, habits: { left: 15, right: 22, up: 12 } }), power, uses); const s = g.state; let plan = null, wait = 0, tries = 0;
   while (!s.over && s.time < 400) {
+    if (!s.dark) think = s.at;
     if (s.phase === 'last') { if (s.t > 1.2) g.hold(Math.random() < 0.7 ? s.favourite : pick(MIRRORS)); }
     else if (s.phase === 'wait') { plan = null; if (s.t > p.react + 0.2) g.hold(p.mash ? pick(MIRRORS) : pick(MIRRORS.filter((m) => m !== s.at))); }
     else if (s.phase === 'hold') {
       if (p.mash) { if (s.held > 0.6 + Math.random()) g.letGo(); }
       else if (!plan) {
         const enough = s.pot >= p.pot + 1 || s.warned;
-        if (enough && s.leaping <= 0 && s.at !== s.aim && !s.lean) plan = { to: Math.random() < (p.slip ?? 0) ? pick(MIRRORS) : s.fakes.length && Math.random() < (p.slip ?? 0) * 2 ? pick(MIRRORS) : s.at, at: s.time + p.react * 0.7 + Math.abs(gauss()) * p.sd };
-        else if (s.at === s.aim && s.leaping <= 0) g.hold(pick(MIRRORS.filter((m) => m !== s.at)));
-      } else if (!plan.moved && s.time >= plan.at) { g.hold(plan.to); plan.moved = s.time + 0.13 + Math.abs(gauss()) * p.sd; }
+        const still = s.leaping <= 0 && s.trading <= 0 && s.trades <= 0;
+        if (enough && still && think !== s.aim && (s.dark || !s.lean)) plan = { to: Math.random() < (p.slip ?? 0) ? pick(MIRRORS) : s.fakes.length && Math.random() < (p.slip ?? 0) * 2 ? pick(MIRRORS) : think, at: s.time + p.react * 0.7 + Math.abs(gauss()) * p.sd };
+        else if (think === s.aim && still) g.hold(pick(MIRRORS.filter((m) => m !== think)));
+      } else if (!plan.moved && s.time >= plan.at) { g.hold(plan.to); plan.moved = s.time + (probe && s.dark ? p.react * 0.8 : 0.13) + Math.abs(gauss()) * p.sd; }
+      else if (plan.moved && s.time >= plan.moved && probe && s.dark && s.at !== s.aim && !(s.fakes.includes(s.aim) && Math.random() < MISREAD[who])) plan = { to: MIRRORS.find((m) => m !== s.aim && m !== s.known) ?? think, at: s.time };
       else if (plan.moved && s.time >= plan.moved) { g.letGo(); plan = null; }
     }
-    g.update(dt); g.events();
+    g.update(dt); for (const e of g.events()) follow(e, s);
   }
   return s;
 }

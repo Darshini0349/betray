@@ -64,6 +64,7 @@ const COST = {
   closed: 'taking a closed way',
   early: 'turning too early',
   missed: 'striking an empty mirror',
+  dark: 'striking an empty mirror in the dark',
   fake: 'striking a false one',
   burst: 'holding too long',
   last: 'the last blow',

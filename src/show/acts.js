@@ -104,6 +104,7 @@ const mirror = {
   id: 3,
   key: 'mirror',
   name: 'The Mirror',
+  line: 'Clear glass',
   ways: MIRROR_WAYS,
   options: MIRRORS,
   theme: {
@@ -125,13 +126,14 @@ const mirror = {
     'Then {slide} to the mirror it hides in, and let go before it notices.',
     'Don’t hold too long: the glass breaks.',
   ],
-  start: ({ slow, harm, habits }) => createMirror({ slow, harm, habits }),
+  start: ({ slow, harm, habits, twists }) => createMirror({ slow, harm, habits, twists }),
   view: createMirrorView,
   holds: true,
   angry: ['IT MAKES A FALSE YOU', 'ONLY THE REAL ONE IS CRACKED'],
   last: ['WHERE WOULD YOU RUN?', 'It runs where you ran the most. Strike there'],
   lost: {
     missed: 'It wasn’t there. Strike only when it stands still.',
+    dark: 'It wasn’t there. Your claw lights the glass: look, then strike.',
     fake: 'That was a false one. The real one has a crack in its face.',
     burst: 'You held too long. Let go when the glass starts to crack.',
     slow: 'You waited too long. Hold a mirror to start.',

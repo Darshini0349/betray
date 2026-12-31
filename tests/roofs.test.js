@@ -287,12 +287,12 @@ describe('fights I, II and III on the roofs', () => {
     expect(bossRun(readRunText(progress(run).run), 'chase')).toEqual(bossRun(run, 'chase'));
     expect(bossRun(mergeRuns(run, beaten(4)), 'chase').rank).toBe(2);
     expect(bossRun(mergeRuns(beaten(4), run), 'chase').rank).toBe(2);
-    expect(tidyRun({ act: 3, bosses: { chase: { rank: 99, won: 'x' }, mirror: { rank: 3 } } }).bosses).toEqual({ chase: { won: 0, tries: 0, lost: 0, best: 0, taught: false, rank: 3 } });
+    expect(tidyRun({ act: 3, bosses: { chase: { rank: 99, won: 'x' }, clock: { rank: 3 } } }).bosses).toEqual({ chase: { won: 0, tries: 0, lost: 0, best: 0, taught: false, rank: 3 } });
     const big = { left: 1e9, right: 1e9, up: 1e9, down: 1e9 };
     const n = { 1: 1e9, 2: 1e9, 3: 1e9 };
     const boss = { won: 1e9, tries: 1e9, lost: 1e9, best: 1e9, taught: true, rank: 3 };
     const most = progress({ act: 4, moves: { 1: big, 2: big, 3: big }, best: 1e9, close: 1e9, lies: 1e9, tries: n, lost: n, level: -0.55, taught: { 1: true, 2: true, 3: true }, diary: `1${'r'.repeat(200)}`, bosses: Object.fromEntries(FOES.map((id) => [id, boss])), power: 'standin', daily: { day: 1e9, tries: 1e9, best: 1e9, wonDay: 1e9, streak: 1e9 } });
-    expect(FOES).toHaveLength(BOSSES.length + 1);
+    expect(FOES).toHaveLength(BOSSES.length + 2); // the Chase and the Mirror
     expect(most.run.length).toBeLessThan(RUN_MAX);
   });
 });

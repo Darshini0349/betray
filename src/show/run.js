@@ -6,13 +6,13 @@
 //   diary   your last moves, one letter each (profile.js): what kind of player you are
 //   bosses  the other bosses of Act I: { actor: { won, tries, lost, best, taught, rank } }. They change nothing in the story.
 //           rank: the hardest fight you won against it, 1 to 3 (twists.js)
-//           also { chase }: the harder fights of Act II. Its fight I is the one in the story
+//           also { chase, mirror }: the harder fights of Acts II and III. Their fight I is the one in the story
 //   power   the power you take into a fight (powers.js). null: the first you have, 'none': no power
 //   daily   the daily challenge (daily.js)
 
 export const LAST_ACT = 3;
 export const BOSSES = ['conductor', 'actor', 'twins']; // in the order NEXT BOSS brings them
-export const HARDER = { chase: 2 }; // acts of the story with fights II and III: their name and number
+export const HARDER = { chase: 2, mirror: 3 }; // acts of the story with fights II and III: their name and number
 export const FOES = [...BOSSES, ...Object.keys(HARDER)]; // everything in run.bosses
 
 export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {}, level: null, diary: '', power: null, daily: null });

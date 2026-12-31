@@ -469,7 +469,7 @@ describe('the words', () => {
     }
     expect(Object.keys(getAct(1).lost).sort()).toEqual(['grab', 'last', 'slow', 'unsure']);
     expect(Object.keys(getAct(2).lost).sort()).toEqual(['closed', 'crash', 'early', 'late']); // (closed: fights II and III)
-    expect(Object.keys(getAct(3).lost).sort()).toEqual(['burst', 'fake', 'missed', 'slow', 'wrong']);
+    expect(Object.keys(getAct(3).lost).sort()).toEqual(['burst', 'dark', 'fake', 'missed', 'slow', 'wrong']); // (dark: fights II and III)
   });
 
   it('the live help leads a new player to the first lie in every act', () => {

@@ -16,7 +16,7 @@ const wins = (name, opts) => who.map((p) => {
 const line = (words, text) => console.log(words.padEnd(38) + text);
 
 line('won', who.map((p) => p.padStart(9)).join(''));
-for (const boss of [...BOSSES, 'chase']) for (const rank of [1, 2, 3]) line(`${boss} ${'I'.repeat(rank)} ${twistNames(twistsOf(boss, rank))}`, wins(boss, { twists: twistsOf(boss, rank) }));
+for (const boss of [...BOSSES, 'chase', 'mirror']) for (const rank of [1, 2, 3]) line(`${boss} ${'I'.repeat(rank)} ${twistNames(twistsOf(boss, rank))}`, wins(boss, { twists: twistsOf(boss, rank) }));
 console.log('\nevery rule by itself');
 for (const [boss, list] of Object.entries(FITS)) for (const t of list) line(`${boss} + ${t}`, wins(boss, { twists: [t] }));
 console.log('\nwith a power');

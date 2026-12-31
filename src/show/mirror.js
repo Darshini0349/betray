@@ -4,6 +4,11 @@
 //   Hold too long, and the mirror breaks in your face.
 // It never sits still: it leaps between the mirrors, the way YOU ran in Acts I and II.
 // When it's angry it makes false reflections. Only the real one has the crack you made.
+//
+// Fights II and III (twists.js) take your eyes away:
+//   dark   raise your claw and the glass goes dark. You see it when it leaps, and where you point
+//   swap   after a leap the two mirrors you don't point at change places, once or twice.
+//          (Always twice would put everything back, and you could look away.)
 
 import { createRng, randomSeed } from '../engine/rng.js';
 import { createCore, mix, POT_MAX } from './shared.js';
@@ -21,6 +26,9 @@ export const MIRROR = {
   warn: 0.5, // it cracks this long before
   idle: [3.2, 2.7, 2.3], // seconds you may wait before it comes for you
   rest: 0.3, // the pause after each strike
+  look: 0.25, // dark: you see where it landed this long (and then, with swap, the mirrors move)
+  trade: 0.3, // swap: seconds for two mirrors to change places
+  trades: [1, 2], // swap: how many times after a leap, one or the other
   missed: 15,
   fake: 13,
   bursts: 17,
@@ -29,14 +37,14 @@ export const MIRROR = {
   last: { clock: 3.4, back: 18 }, // the last blow: where would you run?
 };
 
-export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits = {} } = {}) {
+export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits = {}, twists = [] } = {}) {
   const rng = createRng(seed);
   const core = createCore({ harm });
   const s = core.state;
   const weight = Object.fromEntries(MIRRORS.map((m) => [m, 1 + (habits[m] ?? 0)]));
   // Your favourite way out, from Acts I and II: the answer to its last question.
   const favourite = MIRRORS.reduce((a, b) => (weight[b] > weight[a] ? b : a));
-  Object.assign(s, { phase: 'wait', t: 0, at: 'up', leaping: 0, from: null, aim: null, held: 0, burst: 2.4, known: null, notice: 0, fakes: [], hop: 1.4, lean: false, habits: { ...weight }, favourite, result: null, struck: null });
+  Object.assign(s, { phase: 'wait', t: 0, at: 'up', leaping: 0, from: null, aim: null, held: 0, burst: 2.4, known: null, notice: 0, fakes: [], hop: 1.4, lean: false, dark: false, glimpse: 0, trades: 0, trading: 0, habits: { ...weight }, favourite, result: null, struck: null });
 
   // Like you: it prefers the ways you preferred. Never the mirror it's in, or the one you point at.
   function run(avoid) {
@@ -50,6 +58,29 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
     s.lean = false;
     core.say('leap', { from: s.from, to });
     dressUp();
+    s.glimpse = s.leaping + MIRROR.look * slow;
+    if (twists.includes('swap') && s.phase === 'hold') {
+      s.trades = rng.pick(MIRROR.trades);
+      s.trading = s.glimpse;
+    }
+  }
+
+  // The two mirrors you don't point at change places, with everything in them. It is at once where it will be:
+  // whoever sees where it goes can strike there while the mirrors still move.
+  function trade() {
+    const [a, b] = MIRRORS.filter((m) => m !== s.aim);
+    const other = (m) => (m === a ? b : m === b ? a : m);
+    s.trades -= 1;
+    s.trading = MIRROR.trade * slow;
+    s.at = other(s.at);
+    s.fakes = s.fakes.map(other);
+    core.say('trade', { pair: [a, b] });
+  }
+
+  function calm() {
+    s.dark = false;
+    s.trades = 0;
+    s.trading = 0;
   }
 
   const nextHop = () => MIRROR.hop[s.stage] * (0.75 + 0.6 * rng.next()) * slow;
@@ -80,6 +111,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
   }
 
   function rest(result) {
+    calm();
     s.result = result;
     s.phase = 'rest';
     s.t = 0;
@@ -108,6 +140,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
       core.acted(s.t);
       s.phase = 'hold';
       s.held = 0;
+      s.dark = twists.includes('dark');
       core.say('hold', { spot: m });
     } else if (m !== s.aim) core.say('aim', { spot: m });
     if (m !== s.aim) s.notice = MIRROR.notice[s.stage] * slow;
@@ -123,6 +156,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
       s.phase = 'wait';
       s.aim = null;
       s.pot = 1;
+      calm();
       core.say('weak', { spot: m });
       return;
     }
@@ -137,14 +171,18 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
       core.hurt(MIRROR.fake, { why: 'fake', spot: m });
       rest('hurt');
     } else {
-      core.hurt(MIRROR.missed, { why: 'missed', spot: m });
+      core.hurt(MIRROR.missed, { why: s.dark ? 'dark' : 'missed', spot: m });
       rest('hurt');
     }
     core.note({ ...turn, result: s.result });
   }
 
   function restless(dt) {
-    if (s.leaping > 0) return;
+    if (s.leaping > 0 || s.trading > 0) return;
+    if (s.trades > 0) {
+      trade();
+      return;
+    }
     s.hop -= dt;
     const lean = s.hop <= MIRROR.tell * slow;
     if (lean && !s.lean) core.say('lean', { spot: s.at });
@@ -157,6 +195,8 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
     s.time += dt;
     s.t += dt;
     s.leaping = Math.max(0, s.leaping - dt);
+    s.glimpse = Math.max(0, s.glimpse - dt);
+    s.trading = Math.max(0, s.trading - dt);
     if (s.phase === 'hold') {
       s.held += dt;
       const pot = Math.min(5, 1 + Math.floor(s.held / (MIRROR.grow * slow)));
@@ -166,7 +206,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
       }
       s.notice -= dt;
       if (s.notice <= 0 && s.known !== s.aim) s.known = s.aim;
-      if (s.known === s.aim && s.at === s.aim && s.leaping <= 0) run(s.aim);
+      if (s.known === s.aim && s.at === s.aim && s.leaping <= 0 && s.trading <= 0) run(s.aim);
       restless(dt);
       if (!s.warned && s.burst - s.held <= MIRROR.warn * slow) {
         s.warned = true;
