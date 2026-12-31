@@ -24,33 +24,28 @@ const claw = {
   theme: {},
   intro: ['It learns what you always do.', 'So lie to it.'],
   note: [
-    '{move} to go where the claw waits. Then jump out just before it shuts. Each close call makes your lie stronger.',
+    '{move} to go where the claw waits. It hits you at once, but only a little, and your lie gets stronger.',
     'When it’s sure of you, go somewhere else. It grabs nothing, and that hurts it.',
-    'If the claw gets you, your lie is weak again.',
+    'Lie too soon, or wait too long, and it hurts a lot more.',
   ],
   start: ({ slow }) => createClaw({ slow }),
   view: createClawView,
   angry: ['IT GETS FASTER', 'IT’S FURIOUS'],
   last: ['ONE LAST BLOW', 'Go where the claw is not'],
   lost: {
-    late: 'You stayed too long. Jump when the ring turns gold.',
+    grab: 'It hit you too often. When it’s sure of you, go somewhere else.',
     unsure: 'You lied too soon. Wait until it’s sure of you.',
     slow: 'You waited too long. Any move is better than none.',
     last: 'So close! Look where the claw is, then go somewhere else.',
   },
-  help: (touch) => (touch ? 'Tap or swipe to a spot. Tap again to jump out.' : 'Arrow keys or WASD. Press again to jump out.'),
-  teach(s, touch) {
+  help: (touch) => (touch ? 'Tap or swipe to a spot.' : 'Arrow keys or WASD, or click a spot.'),
+  teach(s) {
     if (s.lies >= 1) return null;
     const where = CLAW_WAYS[s.guess];
     if (s.phase === 'choose') {
       if (s.sure >= LINE && s.pot >= 2) return { text: `Now it’s sure of ${where}. Lie: go somewhere else!`, hold: true };
-      return { text: `Go where the claw waits: ${where}`, hold: true };
+      return { text: s.pot > 1 ? `It learns you. Go there again: ${where}` : `Go where the claw waits: ${where}`, hold: true };
     }
-    if (s.phase === 'inside') {
-      if (s.shut - s.t <= s.window * 0.75) return { text: touch ? 'NOW! Tap to jump out!' : 'NOW! Press any arrow to jump out!', hold: true };
-      return { text: 'Wait for the gold ring…', hold: false };
-    }
-    if (s.phase === 'rest' && s.result === 'close') return { text: 'A close call! Your lie is stronger.', hold: false };
     return null;
   },
 };

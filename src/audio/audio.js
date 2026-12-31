@@ -6,7 +6,7 @@
 // Sound names: windup, dash, hit (READ), swat (NOT FOOLED), betrayal, timeout,
 //              heartbeat, scratch, win, lose, click, knock (a closed spot, Act VI),
 //              shed, clack (Act IX: a mask falls, the next one is on)
-// The three acts (src/show): beat (the drum), close (you got away), reach (the claw starts to shut),
+// The three acts (src/show): beat (the drum), close (you got away),
 //              smash, angry, leapt, glass, crackle, grow, whoosh, step
 
 export function createAudio({ muted = false, volume = 0.8 } = {}) {
@@ -244,11 +244,6 @@ export function createAudio({ muted = false, volume = 0.8 } = {}) {
       noise(0.12, 0.2, { type: 'bandpass', freq: 900, freqEnd: 4200, Q: 1 });
       tone('triangle', f, f, 0.34, 0.2, { attack: 0.003 });
       tone('sine', f * 2, f * 2, 0.26, 0.09, { when: 0.05, attack: 0.003 });
-    },
-    // the claw starts to shut: a rising scrape
-    reach({ dur = 0.8 } = {}) {
-      noise(dur, 0.07, { attack: dur * 0.8, type: 'bandpass', freq: 380, freqEnd: 2100, Q: 2.4 });
-      tone('sawtooth', 58, 116, dur, 0.05, { attack: dur * 0.8, filter: { type: 'lowpass', freq: 500 } });
     },
     // it shuts on nothing
     smash({ k = 0.5 } = {}) {

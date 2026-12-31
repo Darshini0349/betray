@@ -1,7 +1,7 @@
 // Dev-only: plays the three acts by themselves with real key presses, for screenshots and checks.
 //   const { createShow } = await import('/dev/show.js');
 //   const S = createShow(window.__betray);
-//   S.start(1); S.until((d) => d.state.phase === 'inside'); await S.D.shotFull('acts/inside');
+//   S.start(1); S.until((d) => d.state.result === 'grab'); await S.D.shotFull('acts/grab');
 //   S.play(1)   // the whole act, won
 
 import { createDriver } from './drive.js';
@@ -46,7 +46,6 @@ export function createShow(A) {
       const lie = s.sure >= 0.55 && s.pot >= pot;
       if (act === 1) {
         if (s.phase === 'choose' && s.t > 0.25) key(lie ? other(['up', 'left', 'right', 'down'], s.guess) : s.guess);
-        else if (s.phase === 'inside' && s.shut - s.t <= s.window * 0.5) key('Space');
         else if (s.phase === 'last' && s.t > 0.5) key(other(['up', 'left', 'right', 'down'], s.guess));
       } else if (act === 2) {
         const left = s.clock - s.t;
@@ -78,7 +77,7 @@ export function createShow(A) {
   function follow(act, s) {
     const other = (list, no) => list.find((d) => d !== no);
     const lie = s.sure >= 0.55 && s.pot >= 2;
-    if (act === 1) key(s.phase === 'inside' ? 'Space' : lie ? other(['up', 'left', 'right', 'down'], s.guess) : s.guess);
+    if (act === 1) key(lie ? other(['up', 'left', 'right', 'down'], s.guess) : s.guess);
     else if (act === 2) key(lie ? other(['left', 'right', 'up'], s.guess) : s.guess);
     else if (s.phase === 'hold' && s.aim === s.at) key(held, 'keyup');
     else {
@@ -131,7 +130,7 @@ export async function tour(A, tag, { cols = 4, width = 480 } = {}) {
     await shot(); // the live help
     S.start(act);
     const b = S.bot(act);
-    if (act === 1) S.until((d) => d.state.phase === 'inside' && d.state.shut - d.state.t < d.state.window * 0.8, { bot: b });
+    if (act === 1) S.until((d) => d.state.result === 'grab' && d.state.pot === 3 && d.state.t > 0.08, { bot: b });
     if (act === 2) S.until((d) => d.state.phase === 'come' && d.state.pot === 2 && d.state.clock - d.state.t < d.state.window * 0.8, { bot: b });
     if (act === 3) S.until((d) => d.state.phase === 'hold' && d.state.pot === 3, { bot: b });
     await shot();

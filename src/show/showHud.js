@@ -142,7 +142,7 @@ export function drawEdges(ctx, L, color, strength) {
   ctx.fillRect(0, 0, L.w, L.h);
 }
 
-// The closing ring: gold in the last moment. The same sign in Acts I and II.
+// The closing ring: gold in the last moment. The sign of Act II.
 export function drawClosingRing(ctx, x, y, base, frac, golden, P) {
   const r = base * (1 + 1.5 * clamp01(frac));
   ctx.save();

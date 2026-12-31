@@ -18,54 +18,62 @@ const wait = (g, test, max = 20) => {
 const types = (g) => g.events().map((e) => e.type);
 
 describe('Act I: the claw', () => {
-  const closeCall = (g) => {
+  // Go where it waits: it strikes in the same moment, and the next turn comes after a short pause.
+  const feed = (g) => {
     wait(g, (s) => s.phase === 'choose');
     g.press(g.state.guess);
-    wait(g, (s) => s.shut - s.t <= s.window * 0.5);
-    g.press(null);
   };
 
-  it('jumping out at the last moment is a close call: no damage, a stronger lie', () => {
-    const g = createClaw({ seed: 1 });
-    closeCall(g);
-    expect(g.state).toMatchObject({ you: 100, pot: 2, close: 1, result: 'close' });
-  });
-
-  it('the pot stops at its limit', () => {
-    const g = createClaw({ seed: 1 });
-    for (let i = 0; i < 8; i++) closeCall(g);
-    expect(g.state.pot).toBe(POT_MAX);
-  });
-
-  it('jumping out too early is safe but the lie does not grow', () => {
+  it('answers every press at once: no waiting, no timing', () => {
     const g = createClaw({ seed: 1 });
     g.press(g.state.guess);
-    g.press(null);
-    expect(g.state).toMatchObject({ you: 100, pot: 1, close: 0, result: 'early' });
-  });
-
-  it('staying too long hurts, and the pot is gone', () => {
-    const g = createClaw({ seed: 1 });
-    closeCall(g);
+    expect(g.state).toMatchObject({ phase: 'rest', result: 'grab' });
+    expect(types(g)).toEqual(['turn', 'grab']);
+    const t = g.state.time;
     wait(g, (s) => s.phase === 'choose');
+    expect(g.state.time - t).toBeLessThan(0.3);
+  });
+
+  it('going where it waits costs a little and makes the lie stronger', () => {
+    const g = createClaw({ seed: 1 });
+    feed(g);
+    expect(g.state).toMatchObject({ pot: 2, you: 100 - CLAW.grab[0] });
+    for (let i = 0; i < 8; i++) feed(g);
+    expect(g.state.pot).toBe(POT_MAX);
+    expect(g.state.you).toBeGreaterThanOrEqual(100 - 9 * CLAW.grab[1]);
+    expect(CLAW.grab[1]).toBeLessThan(CLAW.unsure); // a mistake costs a lot more
+  });
+
+  it('a second press in the same moment does nothing', () => {
+    const g = createClaw({ seed: 1 });
     g.press(g.state.guess);
-    wait(g, (s) => s.phase === 'rest');
-    expect(g.state).toMatchObject({ you: 100 - CLAW.hit, pot: 1, result: 'hurt' });
+    const before = { ...g.state };
+    g.press('left');
+    g.press('right');
+    expect(g.state).toEqual(before);
+  });
+
+  it('only going along with it loses in the end', () => {
+    const g = createClaw({ seed: 1 });
+    for (let i = 0; i < 200 && !g.state.over; i++) feed(g);
+    expect(g.state).toMatchObject({ over: true, won: false, you: 0, boss: 100 });
+    expect(types(g).at(-1)).toBe('lost');
   });
 
   it('a lie works only when it is sure, and a bigger pot hurts more', () => {
     const early = createClaw({ seed: 1 });
     expect(early.state.sure).toBeLessThan(LINE);
     early.press(other(SPOTS, early.state.guess));
-    expect(early.state).toMatchObject({ boss: 100, you: 100 - CLAW.unsure });
+    expect(early.state).toMatchObject({ boss: 100, you: 100 - CLAW.unsure, pot: 1 });
 
     const damage = [1, 3].map((n) => {
       const g = createClaw({ seed: 1 });
-      for (let i = 0; i < n; i++) closeCall(g);
+      for (let i = 0; i < n; i++) feed(g);
       wait(g, (s) => s.phase === 'choose');
       expect(g.state.sure).toBeGreaterThanOrEqual(LINE);
+      const { you } = g.state;
       g.press(other(SPOTS, g.state.guess));
-      expect(g.state).toMatchObject({ result: 'lie', pot: 1, you: 100 });
+      expect(g.state).toMatchObject({ result: 'lie', pot: 1, you });
       return 100 - g.state.boss;
     });
     expect(damage[1]).toBeGreaterThan(damage[0]);
@@ -81,8 +89,8 @@ describe('Act I: the claw', () => {
     const g = createClaw({ seed: 3 });
     const seen = [];
     for (let i = 0; i < 400 && !g.state.last; i++) {
-      closeCall(g);
-      closeCall(g);
+      feed(g);
+      feed(g);
       wait(g, (s) => s.phase === 'choose');
       g.press(other(SPOTS, g.state.guess));
       seen.push(...types(g));
@@ -98,8 +106,8 @@ describe('Act I: the claw', () => {
   it('missing the last blow lets it stand up again', () => {
     const g = createClaw({ seed: 3 });
     while (!g.state.last) {
-      closeCall(g);
-      closeCall(g); // (after a lie, one habit more isn't always enough to make it sure)
+      feed(g);
+      feed(g); // (after a lie, one habit more isn't always enough to make it sure)
       wait(g, (s) => s.phase === 'choose');
       g.press(other(SPOTS, g.state.guess));
     }
@@ -108,14 +116,10 @@ describe('Act I: the claw', () => {
     expect(g.state).toMatchObject({ over: false, last: false, boss: CLAW.last.back });
   });
 
-  it('the slower timer gives more time everywhere', () => {
+  it('the slower timer gives more time to choose', () => {
     const a = createClaw({ seed: 1 });
     const b = createClaw({ seed: 1, slow: 1.5 });
     expect(b.state.clock).toBeCloseTo(a.state.clock * 1.5);
-    a.press(a.state.guess);
-    b.press(b.state.guess);
-    expect(b.state.shut).toBeCloseTo(a.state.shut * 1.5);
-    expect(b.state.window).toBeCloseTo(a.state.window * 1.5);
   });
 });
 
@@ -338,7 +342,7 @@ describe('the words', () => {
       expect(act.last).toHaveLength(2);
       for (const o of act.options) expect(act.ways[o]).toBeTruthy();
     }
-    expect(Object.keys(getAct(1).lost).sort()).toEqual(['last', 'late', 'slow', 'unsure']);
+    expect(Object.keys(getAct(1).lost).sort()).toEqual(['grab', 'last', 'slow', 'unsure']);
     expect(Object.keys(getAct(2).lost).sort()).toEqual(['crash', 'early', 'late']);
     expect(Object.keys(getAct(3).lost).sort()).toEqual(['burst', 'fake', 'missed', 'slow', 'wrong']);
   });
@@ -346,10 +350,7 @@ describe('the words', () => {
   it('the live help leads a new player to the first lie in every act', () => {
     // It holds time only where the player can really do what it says.
     const plays = {
-      1: (g, s) => {
-        if (s.phase === 'inside') g.press(null);
-        else g.press(s.sure >= LINE && s.pot >= 2 ? other(SPOTS, s.guess) : s.guess);
-      },
+      1: (g, s) => g.press(s.sure >= LINE && s.pot >= 2 ? other(SPOTS, s.guess) : s.guess),
       2: (g, s) => g.press(s.sure >= LINE && s.pot >= 2 ? other(WAYS, s.guess) : s.guess),
       3: (g, s) => {
         if (s.phase === 'wait') g.hold(other(MIRRORS, s.at));

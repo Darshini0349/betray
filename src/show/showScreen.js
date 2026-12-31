@@ -106,9 +106,7 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
     freeze = 0.12;
   }
 
-  let ate = false; // a direction was used this frame, so the same press isn't used twice
   const offDir = app.input.onDirection((dir) => {
-    ate = true;
     if (phase === 'intro' || act.holds || !playing()) return;
     game.press(dir);
     react();
@@ -116,19 +114,14 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
   const offAny = app.input.onAny(() => {
     app.audio.unlock();
     if (phase === 'intro') begin();
-    else if (!act.holds && playing() && s.phase === 'inside' && !ate) {
-      game.press(null);
-      react();
-    }
   });
-  // A finger on the glass is faster than a tap: use it at once for the last moment.
+  // A finger on the glass is faster than a tap: use it at once for the leap in Act II.
   const canvas = app.stage.canvas;
   const onDown = (e) => {
     if (!playing() || act.holds || e.pointerType === 'mouse') return;
-    if (s.phase === 'inside' || s.phase === 'leap') {
-      ate = true;
+    if (s.phase === 'leap') {
       app.input.spend();
-      game.press(s.phase === 'leap' ? 'up' : null);
+      game.press('up');
       react();
     }
   };
@@ -229,6 +222,15 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
           fx.flash(P.light, 0.22, 0.2);
           app.audio.play('close', { pot: e.pot });
           break;
+        case 'grab':
+          why = 'grab';
+          freeze = 0.045;
+          pulse = 1;
+          fx.shake(0.36);
+          fx.flash(P.blood, 0.2, 0.2);
+          app.audio.play('hit');
+          app.audio.play('grow', { pot: e.pot });
+          break;
         case 'hurt':
           why = e.why;
           freeze = 0.09;
@@ -257,19 +259,12 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
         case 'recover':
           announce('IT STANDS UP AGAIN');
           break;
-        case 'inside':
-          app.audio.play('dash');
-          app.audio.play('reach', { dur: s.shut });
-          break;
         case 'turn':
           if (id === 2) app.audio.play('whoosh');
           else app.audio.play('windup', { confidence: e.sure });
           break;
         case 'chimney':
           app.audio.play('windup', { confidence: e.sure });
-          break;
-        case 'early':
-          app.audio.play('dash');
           break;
         case 'swap':
         case 'aim':
@@ -371,7 +366,6 @@ export function createShowScreen(app, { act: id = 1, retry = false, slower = fal
 
   return {
     update(dt) {
-      ate = false;
       if (paused) return;
       phaseTime += dt;
       pulse = Math.max(0, pulse - dt * 3.2);

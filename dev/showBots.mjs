@@ -18,9 +18,7 @@ function claw(p, seed) {
       else if (s.sure >= 0.55 && s.pot >= p.pot && !p.never) dir = pick(SPOTS.filter((d) => d !== s.guess));
       if (Math.random() < (p.slip ?? 0)) dir = pick(SPOTS);
       plan = null; g.press(dir);
-      if (s.phase === 'inside') plan = { jump: s.shut - (s.window * 0.55 + gauss() * p.sd) };
-    } else if (s.phase === 'inside' && plan && s.t >= plan.jump) { plan = null; g.press('left'); }
-    else if (s.phase === 'last' && plan && s.t >= 0.6) { plan = null; const was = s.guess; g.press(pick(SPOTS.filter((d) => d !== was))); }
+    } else if (s.phase === 'last' && plan && s.t >= 0.6) { plan = null; const was = s.guess; g.press(pick(SPOTS.filter((d) => d !== was))); }
     g.update(dt); g.events();
   }
   return s;

@@ -1,6 +1,7 @@
 // What the three acts share. One boss, one story, one law:
-//   it learns what you usually do. Go along with it at the last moment (a close call) and your next
-//   lie gets stronger. Then do something else, and it hits nothing. That's the lie.
+//   it learns what you usually do. Go along with it and your next lie gets stronger: in Act I that
+//   costs a small hit, later you must slip away at the last moment (a close call).
+//   Then do something else, and it hits nothing. That's the lie.
 //
 // Every act is a small real-time game with no drawing in it, so it can be tested:
 //   const game = createClaw({ seed, run });
@@ -53,6 +54,17 @@ export function createCore({ you = 100, boss = 100 } = {}) {
       state.close += 1;
       state.pot = Math.min(POT_MAX, state.pot + 1);
       say('close', { pot: state.pot, ...data });
+    },
+    // Act I: you let it hit you. It costs a little, but it trusts you more: the pot grows.
+    grab(amount, data) {
+      const hurt = Math.round(amount);
+      state.pot = Math.min(POT_MAX, state.pot + 1);
+      state.you = Math.max(0, state.you - hurt);
+      say('grab', { amount: hurt, pot: state.pot, ...data });
+      if (state.you <= 0) {
+        state.over = true;
+        say('lost');
+      }
     },
     // It got you: health and the whole pot are gone.
     hurt(amount, data) {
