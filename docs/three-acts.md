@@ -144,7 +144,7 @@ II opens when you win I, III when you win II. The harder ones add a rule that ch
 | --- | --- | --- |
 | SECOND CLAW | when it's sure, a second claw guards the next best spot | Conductor II, III |
 | NO METER | it hides how sure it is; its smile tells you | Actor II, III |
-| THIRSTY | a hit heals it 1, a real mistake 8 | Conductor III, Actor III, Twins II, III |
+| THIRSTY | a hit heals it 1, a real mistake 8 (in Acts II and III every hit is a mistake) | Conductor III, Actor III, Twins II, III |
 | FAST HANDS | x0.8 the time to choose | Twins III |
 | GLASS | everything hurts x1.5, you and it | only in the daily |
 | TWO CLAWS | when it's sure, claws at the way it expects and the next best one: one way is free | Chase II, III |
@@ -176,7 +176,16 @@ and worse in III (13%). Things we tried for the Mirror and dropped:
 - False reflections from the start: no harder than I.
 - Always two swaps: that puts everything back where it was, so you could look away.
 
-The daily is still only Act I.
+In the daily (400 games each, slow and clumsy player / good player):
+
+| Rule | The Chase | The Mirror |
+| --- | --- | --- |
+| TWO CLAWS / DARK GLASS | 54% / 100% | 35% / 87% |
+| BROKEN ROOF / MOVING MIRRORS | 50% / 100% | 64% / 96% |
+| THIRSTY | 72% / 100% | 70% / 96% |
+| GLASS | 77% / 100% | 82% / 94% |
+
+The good player often ends the Chase with 100 health, so it's a weak day for comparing scores. No FAST HANDS there: it is only speed.
 
 **Powers** (`powers.js`). Beating a boss gives you its power. You take one into a fight, in any act, and use it once with the
 button bottom left or Space. Win that boss's fight II, and you can use it twice.
@@ -187,7 +196,10 @@ button bottom left or Space. Win that boss's fight II, and you can use it twice.
 | STAND-IN | the Actor | for 3 moves nothing can hurt you |
 | DOUBLE LIE | the Twins | the next lie hits twice as hard |
 
-**The daily challenge** (`daily.js`). The date picks the boss, one rule, a power to borrow and the boss's luck. So it is the same
+**The daily challenge** (`daily.js`). The date picks one of six fights (the four of Act I, the Chase and the Mirror, each once in six
+days), one rule, a power to borrow and the boss's luck. It is open once Act I is won: if you never saw the act, the live help comes first.
+Until 1 January 2027 there were only the four of Act I, and those days stay as they were (`SINCE`). The Chase doesn't know you yet there,
+and the Mirror leaps alike for everyone; only its last question is about your own ways. So it is the same
 fight for everyone, and it works without internet. A new one starts at midnight on the player's own clock. Fair difficulty
 stays out of it (only Slower timer counts), so it is hard for a beginner. Your result is the health you have left; it counts
 the days in a row, and you can share it. `http://localhost:5530/?day=20819` opens the one of a day.

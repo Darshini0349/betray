@@ -12,6 +12,7 @@
 
 import { createRng, randomSeed } from '../engine/rng.js';
 import { createCore, mix, POT_MAX } from './shared.js';
+import { strainOf } from './twists.js';
 
 export const MIRRORS = ['left', 'up', 'right'];
 
@@ -37,20 +38,22 @@ export const MIRROR = {
   last: { clock: 3.4, back: 18 }, // the last blow: where would you run?
 };
 
-export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits = {}, twists = [] } = {}) {
+export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits = {}, twists = [], same = false } = {}) {
   const rng = createRng(seed);
-  const core = createCore({ harm });
+  const has = (twist) => twists.includes(twist);
+  const core = createCore({ harm, ...strainOf(twists) });
   const s = core.state;
   const weight = Object.fromEntries(MIRRORS.map((m) => [m, 1 + (habits[m] ?? 0)]));
   // Your favourite way out, from Acts I and II: the answer to its last question.
   const favourite = MIRRORS.reduce((a, b) => (weight[b] > weight[a] ? b : a));
+  const pull = (m) => (same ? 1 : weight[m]); // same: for the daily it leaps alike for everyone. Only the last question is about you
   Object.assign(s, { phase: 'wait', t: 0, at: 'up', leaping: 0, from: null, aim: null, held: 0, burst: 2.4, known: null, notice: 0, fakes: [], hop: 1.4, lean: false, dark: false, glimpse: 0, trades: 0, trading: 0, habits: { ...weight }, favourite, result: null, struck: null });
 
   // Like you: it prefers the ways you preferred. Never the mirror it's in, or the one you point at.
   function run(avoid) {
     const free = MIRRORS.filter((m) => m !== s.at && m !== avoid);
-    let r = rng.next() * free.reduce((n, m) => n + weight[m], 0);
-    const to = free.find((m) => (r -= weight[m]) <= 0) ?? free.at(-1);
+    let r = rng.next() * free.reduce((n, m) => n + pull(m), 0);
+    const to = free.find((m) => (r -= pull(m)) <= 0) ?? free.at(-1);
     s.from = s.at;
     s.at = to;
     s.leaping = MIRROR.leap * slow;
@@ -59,7 +62,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
     core.say('leap', { from: s.from, to });
     dressUp();
     s.glimpse = s.leaping + MIRROR.look * slow;
-    if (twists.includes('swap') && s.phase === 'hold') {
+    if (has('swap') && s.phase === 'hold') {
       s.trades = rng.pick(MIRROR.trades);
       s.trading = s.glimpse;
     }
@@ -140,7 +143,7 @@ export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits =
       core.acted(s.t);
       s.phase = 'hold';
       s.held = 0;
-      s.dark = twists.includes('dark');
+      s.dark = has('dark');
       core.say('hold', { spot: m });
     } else if (m !== s.aim) core.say('aim', { spot: m });
     if (m !== s.aim) s.notice = MIRROR.notice[s.stage] * slow;

@@ -79,7 +79,7 @@ const chase = {
     'It throws its claw at the way it expects. Go there at the last moment and you slip under it: a close call.',
     'When it’s sure of you, go another way. Its claw gets stuck, and you catch up.',
   ],
-  start: ({ slow, harm, habits, twists }) => createChase({ slow, harm, habits, twists }),
+  start: (how) => createChase(how),
   view: createChaseView,
   angry: ['IT FLIES FASTER', 'THE STORM IS HERE'],
   last: ['YOU CAUGHT UP', 'Jump at it when the ring turns gold'],
@@ -94,7 +94,8 @@ const chase = {
     if (s.lies >= 1 || s.phase !== 'come' || s.way) return null;
     const where = CHASE_WAYS[s.guess];
     const left = s.clock - s.t;
-    if (s.sure >= LINE && s.pot >= 2) return { text: `It’s sure of ${where}. Go another way!`, hold: left <= s.clock * 0.45 };
+    const free = WAYS.filter((w) => !s.claws.includes(w) && w !== s.closed);
+    if (s.sure >= LINE && s.pot >= 2 && free.length) return { text: free.length > 1 ? `It’s sure of ${where}. Go another way!` : `It’s sure of ${where}. Only ${CHASE_WAYS[free[0]]} is free!`, hold: left <= s.clock * 0.45 };
     if (left <= s.window * 0.75) return { text: `NOW! ${where}!`, hold: true };
     return { text: `It thinks ${where}. Wait…`, hold: false };
   },
@@ -126,7 +127,7 @@ const mirror = {
     'Then {slide} to the mirror it hides in, and let go before it notices.',
     'Don’t hold too long: the glass breaks.',
   ],
-  start: ({ slow, harm, habits, twists }) => createMirror({ slow, harm, habits, twists }),
+  start: (how) => createMirror(how),
   view: createMirrorView,
   holds: true,
   angry: ['IT MAKES A FALSE YOU', 'ONLY THE REAL ONE IS CRACKED'],
@@ -147,6 +148,7 @@ const mirror = {
     if (s.phase !== 'hold') return null;
     if (s.aim === s.at && s.known !== s.aim) return { text: 'LET GO! Strike!', hold: s.held > 0.5 };
     if (s.pot < 3) return { text: 'Keep holding. It believes you…', hold: false };
+    if (s.trading > 0 || s.trades > 0) return { text: 'Follow it. The mirrors change places…', hold: false };
     return { text: `${touch ? 'Slide to' : 'Now press'} ${MIRROR_WAYS[s.at]}, where it hides!`, hold: s.leaping <= 0 };
   },
 };
@@ -189,16 +191,22 @@ export function actAgain(id, { rank = 1 } = {}) {
 // Who a fight in run.bosses is against: a boss of Act I, or an act of the story.
 export const foeOf = (id) => getBoss(id) ?? getAct(HARDER[id]);
 
-// The daily challenge (daily.js): a boss of Act I, or the first one, with one special rule.
-export function actOfDay({ boss, twists, seed }) {
-  const act = getBoss(boss) ? actAgainst(boss) : claw;
+// The daily challenge (daily.js): any fight of the three acts, with one special rule. It's the same for everyone:
+// no help, no extra weight, and it doesn't know you yet. Only the Mirror's last question is about your ways.
+export function actOfDay({ act: id = 1, boss, twists, seed }) {
+  const act = getBoss(boss) ? actAgainst(boss) : getAct(id);
+  const start = {
+    1: ({ slow }) => createClaw({ slow, seed, boss, twists }),
+    2: ({ slow }) => createChase({ slow, seed, twists }),
+    3: ({ slow, habits }) => createMirror({ slow, seed, twists, habits, same: true }),
+  }[id];
   return {
     ...act,
     kicker: 'DAILY CHALLENGE',
     twists,
     intro: [`${twistNames(twists)}.`],
     note: [...twists.map((t) => TWISTS[t].note(act.they)), ...act.note],
-    start: ({ slow }) => createClaw({ slow, seed, boss, twists }), // the same for everyone: no help, no extra weight
+    start,
   };
 }
 

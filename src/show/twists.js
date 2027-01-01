@@ -1,4 +1,4 @@
-// SPECIAL RULES that make a boss of Act I harder. Fights II and III have them, and the daily challenge.
+// SPECIAL RULES that make a fight harder. Fights II and III have them, and the daily challenge.
 // A twist changes what you have to do, not only how fast. You can always see it, and the boss still never
 // knows your move before you make it. What a twist does in a fight: claw.js (the numbers are here),
 // minds.js (the second claw), chase.js (Act II: pair and gap) and mirror.js (Act III: dark and swap).
@@ -11,6 +11,10 @@ export const TWIST = {
   swift: 0.8, // x the time to choose
   glass: 1.5, // x everything that hurts, on both sides
 };
+
+// GLASS and THIRSTY on the roofs and in the mirrors, for createCore (shared.js). There every hit is a real mistake.
+// (In Act I a hit can be part of your plan: claw.js weighs them itself.)
+export const strainOf = (twists) => ({ glass: twists.includes('glass') ? TWIST.glass : 1, thirst: twists.includes('thirsty') ? TWIST.heal[1] : 0 });
 
 const it = (they) => (they ? 'they' : 'it');
 
@@ -71,6 +75,9 @@ export const FITS = {
   conductor: ['guard', 'thirsty', 'swift', 'glass'],
   actor: ['blind', 'thirsty', 'swift', 'glass'],
   twins: ['thirsty', 'swift', 'glass'],
+  // (FAST HANDS only adds speed, and in the Mirror even a good player then won just 69%.)
+  chase: ['pair', 'gap', 'thirsty', 'glass'],
+  mirror: ['dark', 'swap', 'thirsty', 'glass'],
 };
 
 // Fights I, II and III: against the other bosses of Act I, on the roofs of Act II, and in the mirrors of Act III.

@@ -1,9 +1,9 @@
-// THE DAILY CHALLENGE. The date decides everything: which boss, which special rule, which power you may
+// THE DAILY CHALLENGE. The date decides everything: which fight of the three acts, which special rule, which power you may
 // borrow, and the boss's luck. So it's the same fight for everyone, all day, and nothing has to be sent
 // or asked anywhere. A new one starts at midnight, on your own clock.
 //
 //   const day = dayOf();                 // days since 1970, by your calendar
-//   challengeOf(day)                     // { day, boss, twists, power, seed }
+//   challengeOf(day)                     // { day, act, boss, twists, power, seed }. boss: a name from run.js, FOES, or 'counter'
 //   afterDaily(run, day, state)          // the run with today's result
 //
 // Your result is the health you have left. In the save: run.daily = { day, tries, best, wonDay, streak }.
@@ -11,8 +11,13 @@
 import { createRng } from '../engine/rng.js';
 import { FITS, TWISTS } from './twists.js';
 import { POWERS } from './powers.js';
+import { HARDER } from './run.js';
 
-export const DAILY_BOSSES = ['counter', 'conductor', 'actor', 'twins'];
+// Until 1 January 2027 there were only the four of Act I. From SINCE on also the Chase and the Mirror. The days
+// before it stay as they were, so a fight never changes in the middle of its day.
+const FOUR = ['counter', 'conductor', 'actor', 'twins'];
+export const DAILY_BOSSES = [...FOUR, ...Object.keys(HARDER)];
+export const SINCE = 20820; // 2 January 2027
 
 export const dayOf = (date = new Date()) => Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
 export const dateOf = (day) => new Date(day * 864e5); // midnight UTC: show it with timeZone 'UTC'
@@ -28,10 +33,10 @@ export function untilNext(date = new Date()) {
 
 const mixed = (n) => createRng(Math.imul(n + 1, 2654435761) >>> 0); // neighbouring days, very different luck
 
-// Every four days each boss once, in a new order, and never the same one two days in a row.
-function orderOf(block) {
+// Every six days each fight once, in a new order, and never the same one two days in a row.
+function orderOf(all, block) {
   const rng = mixed(block);
-  const list = [...DAILY_BOSSES];
+  const list = [...all];
   for (let i = list.length - 1; i > 0; i--) {
     const j = rng.int(i + 1);
     [list[i], list[j]] = [list[j], list[i]];
@@ -39,18 +44,19 @@ function orderOf(block) {
   return list;
 }
 function bossOn(day) {
-  const n = DAILY_BOSSES.length;
-  const [block, at] = [Math.floor(day / n), day % n];
-  const list = orderOf(block);
-  // The last two can swap: then the first of the next four is never the last of these.
-  if (list[n - 1] === orderOf(block + 1)[0]) [list[n - 2], list[n - 1]] = [list[n - 1], list[n - 2]];
+  const [all, from] = day < SINCE ? [FOUR, 0] : [DAILY_BOSSES, SINCE];
+  const n = all.length;
+  const [block, at] = [Math.floor((day - from) / n), (day - from) % n];
+  const list = orderOf(all, block);
+  // The last two can swap: then the first of the next round is never the last of this one.
+  if (list[n - 1] === orderOf(all, block + 1)[0]) [list[n - 2], list[n - 1]] = [list[n - 1], list[n - 2]];
   return list[at];
 }
 
 export function challengeOf(day) {
   const boss = bossOn(day);
   const rng = mixed(day + 1e6);
-  return { day, boss, twists: [rng.pick(FITS[boss].filter((t) => TWISTS[t]))], power: rng.pick(POWERS).id, seed: Math.floor(rng.next() * 2 ** 32) >>> 0 };
+  return { day, act: HARDER[boss] ?? 1, boss, twists: [rng.pick(FITS[boss].filter((t) => TWISTS[t]))], power: rng.pick(POWERS).id, seed: Math.floor(rng.next() * 2 ** 32) >>> 0 };
 }
 
 const NONE = { day: 0, tries: 0, best: 0, wonDay: 0, streak: 0 };

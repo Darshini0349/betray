@@ -5,11 +5,11 @@ import { mergeRuns, progress, readRunText, RUN_MAX, tidyRun } from '../src/accou
 import { actAgainst, actOfDay } from '../src/show/acts.js';
 import { createChase } from '../src/show/chase.js';
 import { CLAW, createClaw, SPOTS } from '../src/show/claw.js';
-import { afterDaily, challengeOf, DAILY_BOSSES, dailyRun, dailyText, dayOf, dayWords, untilNext } from '../src/show/daily.js';
+import { afterDaily, challengeOf, DAILY_BOSSES, dailyRun, dailyText, dayOf, dayWords, SINCE, untilNext } from '../src/show/daily.js';
 import { levelFor } from '../src/show/fair.js';
 import { createMirror } from '../src/show/mirror.js';
 import { getPower, isUnlocked, newPower, powerOf, POWERS, SAFE_MOVES, SLOW, usesOf, withPower } from '../src/show/powers.js';
-import { afterBoss, BOSSES, bossRun, freshRun, isRankOpen, nextFight } from '../src/show/run.js';
+import { afterBoss, BOSSES, bossRun, freshRun, HARDER, isRankOpen, nextFight } from '../src/show/run.js';
 import { LINE } from '../src/show/shared.js';
 import { FITS, LAST_RANK, TWIST, TWISTS, twistNames, twistsOf } from '../src/show/twists.js';
 import { games, players } from '../dev/players.mjs';
@@ -126,7 +126,7 @@ describe('the special rules', () => {
   });
 
   it('the boss still never knows your move before you make it', () => {
-    for (const [boss, list] of Object.entries(FITS)) {
+    for (const [boss, list] of Object.entries(FITS).filter(([id]) => !HARDER[id])) { // (the roofs and the mirrors: roofs.test.js, glass.test.js)
       for (const twist of list) {
         const [a, b] = [createClaw({ seed: 7, boss, twists: [twist] }), createClaw({ seed: 7, boss, twists: [twist] })];
         const first = structuredClone(a.state);
@@ -352,7 +352,8 @@ describe('the daily challenge', () => {
       }
       return seen;
     };
-    for (let day = 20818; day < 20826; day++) {
+    for (let day = 20818; day < 20834; day++) {
+      if (challengeOf(day).act > 1) continue; // daily.test.js
       expect(challengeOf(day)).toEqual(challengeOf(day));
       expect(fight(challengeOf(day))).toEqual(fight(challengeOf(day)));
       expect(challengeOf(day).seed).not.toBe(challengeOf(day + 1).seed);
@@ -360,8 +361,8 @@ describe('the daily challenge', () => {
   });
 
   it('a year of them: every boss as often, never the same boss twice in a row, only rules that fit', () => {
-    const year = Array.from({ length: 364 }, (_, i) => challengeOf(20820 + i));
-    for (const boss of DAILY_BOSSES) expect(year.filter((c) => c.boss === boss)).toHaveLength(91);
+    const year = Array.from({ length: 366 }, (_, i) => challengeOf(SINCE + i));
+    for (const boss of DAILY_BOSSES) expect(year.filter((c) => c.boss === boss)).toHaveLength(61);
     const rules = new Set();
     year.forEach((c, i) => {
       if (i) expect(c.boss).not.toBe(year[i - 1].boss);
@@ -369,7 +370,7 @@ describe('the daily challenge', () => {
       expect(getPower(c.power)).not.toBeNull();
       rules.add(c.twists[0]);
     });
-    expect([...rules].sort()).toEqual([...new Set(Object.values(FITS).flat())].sort()); // every rule of Act I has its day
+    expect([...rules].sort()).toEqual([...new Set(Object.values(FITS).flat())].sort()); // every rule has its day
   });
 
   it('the first boss can stand there too, with its rule first', () => {

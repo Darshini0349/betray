@@ -99,6 +99,9 @@ export function createMirrorView(P, { act, habits }) {
       bite = { spot: e.why === 'burst' ? spot : s.at, t: 0 };
       words({ missed: 'IT WASN’T THERE', dark: 'IT WASN’T THERE', fake: 'A FALSE ONE', burst: 'THE GLASS BROKE', slow: 'TOO SLOW', wrong: 'NOT THERE' }[e.why] ?? 'CAUGHT', P.bone, 0.95);
       fx.popup(e.spared ? SPARED : `−${e.amount}`, p.x, p.y - V.size, { size: V.size * 1.1, color: P.blood, stroke: P.night, weight: 700, life: 0.9 });
+    } else if (e.type === 'heal') {
+      const m = V.mirrors[s.at]; // at its feet, away from what it cost you
+      fx.popup(`+${e.amount}`, m.x + m.w * 0.3, m.y + m.h * 0.66, { size: V.size * 1.1, color: P.blood, stroke: P.night, weight: 700, life: 0.9 });
     } else if (e.type === 'weak') words('HOLD LONGER', P.boneShade, 0.8);
     else if (e.type === 'warn') cracks[e.spot] = { t: 0, big: false, seed: s.lies * 5 + 2 };
     else if (e.type === 'angry') fx.shake(0.8);
@@ -115,7 +118,7 @@ export function createMirrorView(P, { act, habits }) {
 
   function update(dt, { L, s, dt: gdt, calm }) {
     const V = mirrorLayout(L);
-    if (move && ((move.t += gdt) >= move.dur || !s.dark)) move = null;
+    if (move && ((move.t += gdt) >= move.dur || s.trading <= 0)) move = null;
     const aim = s.phase === 'hold' ? s.aim : s.struck;
     const rest = L.tall ? { x: L.w * 0.5, y: L.h * 1.02 } : { x: L.w * 0.2, y: L.h * 0.97 }; // out of the way of the words
     const to = aim ? { x: V.mirrors[aim].x, y: V.mirrors[aim].y + V.mirrors[aim].h * 0.8 } : rest;

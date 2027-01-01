@@ -13,6 +13,7 @@
 
 import { createRng, randomSeed } from '../engine/rng.js';
 import { createCore, createReader, LINE, clamp01, mix } from './shared.js';
+import { strainOf } from './twists.js';
 
 export const WAYS = ['left', 'right', 'up'];
 
@@ -32,7 +33,8 @@ export const CHASE = {
 
 export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = {}, twists = [] } = {}) {
   const rng = createRng(seed);
-  const core = createCore({ harm });
+  const has = (twist) => twists.includes(twist);
+  const core = createCore({ harm, ...strainOf(twists) });
   // It remembers Act I: it already has a small idea of which way you like.
   const total = Math.max(1, WAYS.reduce((n, w) => n + (habits[w] ?? 0), 0));
   const start = Object.fromEntries(WAYS.map((w) => [w, (0.8 * (habits[w] ?? 0)) / total]));
@@ -59,7 +61,7 @@ export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = 
       s.claws.push(...rest);
       return;
     }
-    if (!twists.includes('pair') || s.sure < LINE) return;
+    if (!has('pair') || s.sure < LINE) return;
     const best = Math.max(...rest.map((w) => chance[w]));
     s.claws.push(rng.pick(rest.filter((w) => best - chance[w] < 1e-9)));
   }
@@ -81,7 +83,7 @@ export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = 
       return;
     }
     s.phase = 'come';
-    if (twists.includes('gap')) s.closed = gap();
+    if (has('gap')) s.closed = gap();
     aim();
     s.clock = CHASE.lead[s.stage] * slow;
     s.window = mix(CHASE.window[0], CHASE.window[1], (s.sure - 0.35) / 0.5) * slow;

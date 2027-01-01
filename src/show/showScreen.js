@@ -30,9 +30,10 @@ const BEAT = [0.6, 0.47, 0.37]; // seconds between two drums, per stage of its t
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
 const LATE = 0.18; // Act III: let go of one arrow over the wrong mirror, and you have this long to press the next
 
-export function createShowScreen(app, { act: id = 1, boss: wanted = null, rank: asked = 1, daily = null, retry = false, slower = false }) {
+export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null, rank: asked = 1, daily = null, retry = false, slower = false }) {
   const run = readRun(app.save.data);
-  const today = id === 1 && daily ? challengeOf(daily) : null;
+  const today = daily ? challengeOf(daily) : null;
+  const id = today?.act ?? wantedAct;
   const boss = today ? (getBoss(today.boss) ? today.boss : null) : id === 1 && getBoss(wanted) ? wanted : null;
   const story = Object.keys(HARDER).find((k) => HARDER[k] === id) ?? null; // this act has harder fights too
   const rank = !today && (boss ?? story) && isRankOpen(run, boss ?? story, asked) ? asked : 1;

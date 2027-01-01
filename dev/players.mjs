@@ -52,7 +52,7 @@ const claw = (boss) => (p, seed, { power = null, uses = 1, ...ease } = {}) => {
 };
 function chase(p, seed, { power = null, uses = 1, ...ease } = {}) {
   const who = Object.keys(players).find((k) => players[k] === p);
-  const g = withPower(createChase({ seed, ...ease, habits: { left: 5, right: 9, up: 4 } }), power, uses); const s = g.state; let plan = null, n = 0;
+  const g = withPower(createChase({ seed, habits: { left: 5, right: 9, up: 4 }, ...ease }), power, uses); const s = g.state; let plan = null, n = 0;
   while (!s.over && s.time < 400) {
     if (s.count !== n) { n = s.count; plan = null;
       if (s.phase === 'come') {
@@ -82,7 +82,7 @@ function mirror(p, seed, { power = null, uses = 1, probe = false, ...ease } = {}
     if (e.type === 'leap') think = e.to;
     else if (e.pair.includes(think)) think = e.pair.find((m) => m !== think);
   };
-  const g = withPower(createMirror({ seed, ...ease, habits: { left: 15, right: 22, up: 12 } }), power, uses); const s = g.state; let plan = null, wait = 0, tries = 0;
+  const g = withPower(createMirror({ seed, habits: { left: 15, right: 22, up: 12 }, ...ease }), power, uses); const s = g.state; let plan = null, wait = 0, tries = 0;
   while (!s.over && s.time < 400) {
     if (!s.dark) think = s.at;
     if (s.phase === 'last') { if (s.t > 1.2) g.hold(Math.random() < 0.7 ? s.favourite : pick(MIRRORS)); }

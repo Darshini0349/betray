@@ -83,6 +83,8 @@ export function createChaseView(P, { reducedMotion, act }) {
       words({ closed: hole ? 'A HOLE!' : 'TOO HIGH!',  crash: 'CRASH!', early: 'TOO EARLY', late: 'TOO LATE' }[e.why] ?? 'CAUGHT', P.bone, 1);
       fx.popup(e.spared ? SPARED : `−${e.amount}`, V.cx, V.feet - V.size * 1.2, { size: V.size * 0.4, color: P.blood, stroke: P.night, weight: 700, life: 0.8 });
       fx.shards(V.cx, V.feet - V.size * 0.5, { count: 18, color: P.velvetLight, speed: 300, size: 7 });
+    } else if (e.type === 'heal') {
+      fx.popup(`+${e.amount}`, V.mask.cx - V.mask.r * 1.5, V.mask.cy, { size: V.size * 0.4, color: P.blood, stroke: P.night, weight: 700, life: 0.9 });
     } else if (e.type === 'safe') words('SAFE', P.boneShade, 0.65);
     else if (e.type === 'shard') {
       fx.popup('+ SHARD', V.cx + LANE * V.half * side(e.spot) * 0.8, V.feet - V.size * 1.5, { size: V.size * 0.27, color: P.bone, stroke: P.night, life: 0.8 });

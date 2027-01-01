@@ -3,6 +3,7 @@
 import { openDialog } from '../ui/dialog.js';
 import { createShareButton } from '../ui/share.js';
 import { stepRows } from './bossCard.js';
+import { foeOf } from './acts.js';
 import { getBoss } from './bosses.js';
 import { challengeOf, dailyRun, dailyText, dayOf, dayWords, untilNext } from './daily.js';
 import { drawFace } from './face.js';
@@ -11,16 +12,17 @@ import { getPower } from './powers.js';
 import { readRun } from './run.js';
 import { TWISTS, twistNames } from './twists.js';
 
-export const nameOfDay = ({ boss }) => getBoss(boss)?.name ?? 'The Claw';
+export const nameOfDay = ({ boss }) => foeOf(boss)?.name ?? 'The Claw';
 
 export function openDaily(app, { onClose } = {}) {
   const day = dayOf();
   const c = challengeOf(day);
   const boss = getBoss(c.boss);
-  const { tries, best, streak } = dailyRun(readRun(app.save.data), day);
+  const run = readRun(app.save.data);
+  const { tries, best, streak } = dailyRun(run, day);
   const power = getPower(c.power);
   const rule = TWISTS[c.twists[0]];
-  const result = best ? `Won today with ${best} health left.` : tries ? `Not won yet. ${tries} ${tries === 1 ? 'try' : 'tries'}.` : 'The same fight for everyone today.';
+  const result = best ? `Won today with ${best} health left.` : tries ? `Not won yet. ${tries} ${tries === 1 ? 'try' : 'tries'}.` : c.act > 1 && !run.taught[c.act] ? 'New to you? Help comes first.' : 'The same fight for everyone today.';
   const dlg = openDialog(app.ui, {
     label: 'Daily challenge',
     className: 'boss-sheet daily-sheet',
@@ -44,7 +46,7 @@ export function openDaily(app, { onClose } = {}) {
   play.addEventListener('click', () => {
     app.audio.play('click');
     dlg.close('go');
-    app.go('act', { act: 1, daily: day });
+    app.go('act', { act: c.act, daily: day });
   });
   dlg.el.querySelector('.sheet-done').addEventListener('click', () => {
     app.audio.play('click');

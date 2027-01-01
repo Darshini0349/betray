@@ -64,16 +64,23 @@ export function createReader(options, { decay = 0.8, prior = 0.25, start = {}, d
 }
 
 // Health, the pot, the boss's temper and the event list: the same in every act.
-// harm: x everything that hurts you (fair.js). It also counts how you play, for fair.js:
+// harm: x everything that hurts you (fair.js). glass: x everything that hurts, on both sides, and thirst: what the
+// boss gets back for every mistake you make (twists.js). It also counts how you play, for fair.js:
 //   turns, bad (real mistakes: the pot was gone), tricks (tries to fool it), acts and actTime (how fast you act)
 // and writes down your moves in `path`, for profile.js, and every turn in `log`, for the fight report (report.js).
-export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
+export function createCore({ you = 100, boss = 100, harm = 1, glass = 1, thirst = 0 } = {}) {
   let list = [];
   const state = { you, boss, pot: 1, stage: 0, last: false, over: false, won: false, time: 0, close: 0, lies: 0, best: 0, hits: 0, turns: 0, bad: 0, tricks: 0, acts: 0, actTime: 0, path: '', log: [], double: false, standin: 0, slowed: 0 };
   let turn = {}; // what this turn has done so far: { how, cost, why, hit }
   const say = (type, data = {}) => list.push({ type, ...data });
   // (standin: your power takes it for you, for this many moves: powers.js)
-  const cost = (amount) => (state.standin > 0 ? 0 : Math.max(1, Math.round(amount * harm)));
+  const cost = (amount) => (state.standin > 0 ? 0 : Math.max(1, Math.round(amount * harm * glass)));
+  function heal(amount) {
+    if (state.over || state.last || state.boss >= 100) return;
+    const more = Math.min(amount, 100 - state.boss);
+    state.boss += more;
+    say('heal', { amount: more });
+  }
   return {
     state,
     say,
@@ -144,12 +151,13 @@ export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
         state.over = true;
         say('lost');
       }
+      if (thirst && !spared) heal(thirst);
     },
     // A lie landed. The boss never dies from it: at the end it stands for one last blow.
     wound(amount, data) {
       const pot = state.pot;
       const twice = state.double; // your power (powers.js)
-      const hurt = Math.round(amount * (twice ? 2 : 1));
+      const hurt = Math.round(amount * (twice ? 2 : 1) * glass);
       state.double = false;
       state.pot = 1;
       state.turns += 1;
@@ -168,12 +176,7 @@ export function createCore({ you = 100, boss = 100, harm = 1 } = {}) {
       }
     },
     // Thirsty (twists.js): what hurts you does it good.
-    heal(amount) {
-      if (state.over || state.last || state.boss >= 100) return;
-      const more = Math.min(amount, 100 - state.boss);
-      state.boss += more;
-      say('heal', { amount: more });
-    },
+    heal,
     // The last blow missed: it stands up again, a little.
     recover(amount) {
       state.last = false;
