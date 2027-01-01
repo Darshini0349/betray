@@ -4,9 +4,9 @@ import { lostInRow } from '../engine/help.js';
 
 const KEY = 'betray.save.v1';
 
-// Settings live here too, so they're remembered: volume 0..1, shake on/off, slower timer, fair difficulty.
+// Settings live here too, so they're remembered: volume 0..1, music and shake on/off, slower timer, fair difficulty.
 // tutorialDone is Level 1's hints (older saves have it); `tutorials` holds the other levels'.
-const fresh = () => ({ tutorialDone: false, tutorials: {}, muted: false, volume: 0.8, shake: true, slowTimer: false, fair: true, levels: {} });
+const fresh = () => ({ tutorialDone: false, tutorials: {}, muted: false, volume: 0.8, music: true, shake: true, slowTimer: false, fair: true, levels: {} });
 
 function safeStorage() {
   try {

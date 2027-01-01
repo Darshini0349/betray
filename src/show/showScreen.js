@@ -5,6 +5,7 @@
 // daily: the daily challenge of that day (daily.js). It changes nothing else, only its own result.
 
 import { fightLayout } from '../render/layout.js';
+import { createTune } from '../audio/music.js';
 import { createEffects } from '../render/effects.js';
 import { drawTitleCard } from '../render/hud.js';
 import { introLayout } from '../render/layout.js';
@@ -22,6 +23,7 @@ import { createPowerButton, powerArt } from './powerButton.js';
 import { twistNames, twistsOf } from './twists.js';
 import { createShareButton } from '../ui/share.js';
 import { remember, typeOf } from './profile.js';
+import { showsSure } from './shared.js';
 import { fightLines, keepFight } from './reportCard.js';
 import { drawBanner, drawBars, drawEdges, drawHelp, drawPot } from './showHud.js';
 
@@ -67,6 +69,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
   let slowFor = 0;
   let beatIn = 0;
   let off = false;
+  const tune = createTune(id);
   let heart = 0;
   let pulse = 0; // the pot jumps when it grows
   let card = null;
@@ -133,6 +136,10 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
 
   // --- what the player does -------------------------------------------------------
   const playing = () => phase === 'play' && !paused && !banner && !app.changing;
+
+  // For the music: NOW is the moment. The tense sound starts at once, not at the next beat.
+  const isTense = () => (act.tense ? act.tense(s) : s.phase === 'choose' && showsSure(act, s));
+  const tenseUp = () => isTense() && app.audio.music(tune.dread(Math.max(0.15, beatIn + 0.1)));
 
   function begin() {
     if (phase !== 'intro' || phaseTime < 0.2 || paused) return; // (a double click on PLAY must not close the note)
@@ -264,6 +271,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
           pulse = 1;
           fx.flash(P.light, 0.22, 0.2);
           app.audio.play('close', { pot: e.pot });
+          app.audio.duck({ to: 0.55, hold: 0.1 });
           break;
         case 'grab':
           why = 'grab';
@@ -273,9 +281,11 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
           fx.flash(P.blood, 0.2, 0.2);
           app.audio.play('hit');
           app.audio.play('grow', { pot: e.pot });
+          app.audio.duck({ to: 0.55, hold: 0.1 });
           break;
         case 'hurt':
           why = e.why;
+          app.audio.duck();
           if (e.amount <= 5) {
             // a small price (the Conductor's notes, splitting the Twins)
             freeze = 0.03;
@@ -308,6 +318,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
           app.audio.play('betrayal', { k: e.pot / 5, crash: e.crash });
           if (id === 3) app.audio.play('glass', { k: e.pot / 5 });
           else app.audio.play('smash', { k: e.pot / 5 });
+          app.audio.duck({ to: 0.15, hold: 0.45 });
           if (boss) {
             if (lesson && act.learned(s) && !bossRun(readRun(app.save.data), boss).taught) app.save.set({ show: taughtBoss(readRun(app.save.data), boss) });
           } else if (lesson && !readRun(app.save.data).taught[id]) app.save.set({ show: { ...readRun(app.save.data), taught: { ...readRun(app.save.data).taught, [id]: true } } });
@@ -319,16 +330,21 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
         case 'last':
           announce(...act.last, 1.9);
           app.audio.play('angry');
+          app.audio.duck({ to: 0 }); // silence, until the last blow is over
           break;
         case 'recover':
           announce(act.they ? 'THEY STAND UP AGAIN' : 'IT STANDS UP AGAIN');
           break;
         case 'turn':
-          if (id === 2) app.audio.play('whoosh');
-          else app.audio.play('windup', { confidence: e.sure });
+          if (id === 2) {
+            app.audio.play('whoosh');
+            app.audio.duck({ to: 1 }); // you chose your way
+          } else app.audio.play('windup', { confidence: e.sure });
+          tenseUp();
           break;
         case 'chimney':
           app.audio.play('windup', { confidence: e.sure });
+          tenseUp();
           break;
         case 'swap':
         case 'trade':
@@ -347,6 +363,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
           break;
         case 'warn':
           app.audio.play('crackle');
+          tenseUp();
           break;
         case 'weak':
           app.audio.play('knock');
@@ -546,6 +563,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
           beatIn += BEAT[s.stage] * (s.slowed > 0 ? 1.6 : 1);
           off = !off;
           if (phase === 'play') app.audio.play('beat', { stage: s.stage, off });
+          if (!s.last) app.audio.music(tune.beat({ gap: beatIn, stage: s.stage, pot: s.pot, sure: isTense(), soft: phase === 'intro' }));
         }
       }
       if (phase === 'play' && s.you < 30) {

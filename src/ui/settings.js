@@ -1,4 +1,4 @@
-// Settings: sound on/off, volume, screen shake, slower timer, fair difficulty. Saved straight away.
+// Settings: sound on/off, volume, music, screen shake, slower timer, fair difficulty. Saved straight away.
 // Every toggle says ON or OFF in words, and its switch moves: never colour alone.
 // The last line says which version this is.
 //
@@ -33,6 +33,7 @@ export function openSettings(app, { onClose } = {}) {
           <output for="set-volume">${vol}%</output>
         </span>
       </div>
+      ${row('music', 'Music', '', d.music)}
       ${row('shake', 'Screen shake', '', d.shake)}
       ${row('slowTimer', 'Slower timer', `${slow}× more time to dodge`, d.slowTimer)}
       ${row('fair', 'Fair difficulty', 'Gets easier or harder to fit you', d.fair)}

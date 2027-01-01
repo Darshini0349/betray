@@ -16,6 +16,10 @@ export const POT_MAX = 5;
 export const SPARED = 'STAND-IN'; // what the stages say when your power took a hit (powers.js)
 export const LINE = 0.55; // it must be this sure before a lie can hurt it
 
+// Act I: does the game show you that a lie works now? The golden edges and the tense music both ask this,
+// so you never hear what you can't see. Never with NO METER (twists.js): there only its face may tell you.
+export const showsSure = (act, s) => !act.twists?.includes('blind') && (act.gold ? act.gold(s) : s.sure >= LINE);
+
 export const clamp01 = (v) => Math.max(0, Math.min(1, v));
 // Neighbouring numbers give very different cracks.
 export const crackSeed = (n) => (Math.imul(n + 1, 2654435761) >>> 0) || 1;

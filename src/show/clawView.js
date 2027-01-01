@@ -10,7 +10,7 @@ import { drawPlayer } from '../render/player.js';
 import { drawClaw } from '../render/claw.js';
 import { drawMeter } from '../render/hud.js';
 import { SPOT_OFFSETS, spotPosition } from '../render/layout.js';
-import { LINE, clamp01, crackSeed, SPARED } from './shared.js';
+import { LINE, showsSure, clamp01, crackSeed, SPARED } from './shared.js';
 
 const ANGLE = { left: -Math.PI / 2, right: Math.PI / 2, up: 0, down: Math.PI }; // the claw comes from outside
 // How little time is left to choose: 0 for the first half, then up to 1.
@@ -231,7 +231,7 @@ export function createClawView(P, { reducedMotion, act }) {
       drawMask(ctx, L.mask, pose, P);
 
       // the four spots: a red one under the claw, gold edges where a lie would work
-      const gold = !blind && (act.gold ? act.gold(s) : s.sure >= LINE);
+      const gold = showsSure(act, s);
       const lieNow = (s.phase === 'choose' && gold) || s.phase === 'last';
       for (const spot of phase === 'intro' ? [] : act.options) {
         const q = spotPosition(L, spot);

@@ -896,6 +896,19 @@ button {
   }
 }
 
+/* a phone held sideways: two settings side by side, so DONE stays in sight */
+@media (max-height: 460px) and (min-width: 600px) {
+  .settings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-l);
+    width: min(94vw, 660px);
+  }
+  .settings > :not(.setting) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* poster lines break between sentences, not inside them (see sentences() in resultScreen.js) */
 .poster .sentence {
   white-space: nowrap;

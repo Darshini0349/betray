@@ -23,6 +23,7 @@ colours, and good play meant being hit in up to 82% of turns for about 3 health)
 - **The lie:** when it's sure, do something else. The bigger the pot, the bigger the hit.
 - **Danger:** one mistake costs 9 to 20 health and the whole pot.
 - **It gets angry** at two thirds and one third of its health: faster, new light, more drums.
+- **Music** (`src/audio/music.js`, made in code): every act has its own tune. Act I: a slow walk and a music box. Act II: it runs, with strings that climb. Act III: a hollow hum and glass bells, two beats forwards, then the same two backwards. In all three, one more high note joins for every step of your lie, and the same tense sound means NOW: Act I and II, a lie works (the same rule as the golden edges, so never with NO METER, a closed way, or while the Actor may be faking); Act III, the glass is breaking. Silence before the last blow. On/off in Settings.
 - **One last blow** in slow motion. Miss it, and it stands up again.
 
 ## The other bosses of Act I

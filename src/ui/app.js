@@ -32,7 +32,7 @@ export function createApp({ canvas, uiRoot }) {
   const setup = pickSetup();
   const save = createSave(undefined, setup.pretend ? 'betray.pretend.save' : undefined); // pretend players never touch the real save
   const account = createAccount({ save, setup });
-  const audio = createAudio({ muted: save.data.muted, volume: save.data.volume });
+  const audio = createAudio({ muted: save.data.muted, volume: save.data.volume, music: save.data.music });
   const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reducedMotion = () => Boolean(motionQuery?.matches);
   const curtain = createCurtain(document.body, { reducedMotion });
@@ -55,7 +55,7 @@ export function createApp({ canvas, uiRoot }) {
     curtain,
     ui: uiRoot,
     reducedMotion,
-    // Player settings (saved): { muted, volume, shake, slowTimer }
+    // Player settings (saved): { muted, volume, music, shake, slowTimer }
     settings: {
       get data() {
         return save.data;
@@ -64,6 +64,7 @@ export function createApp({ canvas, uiRoot }) {
         save.set(patch);
         audio.setMuted(save.data.muted);
         audio.setVolume(save.data.volume);
+        audio.setMusic(save.data.music);
       },
     },
     input: createInput(canvas, { tapOrigin: () => screen?.tapOrigin?.() }),

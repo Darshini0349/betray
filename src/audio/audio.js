@@ -2,6 +2,9 @@
 //   const audio = createAudio({ muted, volume });
 //   audio.unlock()            // call from a key press or tap (browsers require a gesture)
 //   audio.play('betrayal', { k: 0.6 })
+//   audio.music(tune.beat({ ... }))   // the notes of one beat (music.js)
+//   audio.duck()                      // the music makes room for a hit, and the tense sound stops: you have acted
+//                                     // duck({ to: 0 }): silence, until the next beat. duck({ to: 1 }): only the tense sound stops
 //
 // Sound names: windup, dash, hit (READ), swat (NOT FOOLED), betrayal, timeout,
 //              heartbeat, scratch, win, lose, click, knock (a closed spot, Act VI),
@@ -9,12 +12,26 @@
 // The three acts (src/show): beat (the drum), close (you got away),
 //              smash, angry, leapt, glass, crackle, grow, whoosh, step
 
-export function createAudio({ muted = false, volume = 0.8 } = {}) {
+// How each layer of the music sounds. cut: everything brighter than this is taken away (one filter for the whole layer).
+const LAYERS = {
+  bass: { type: 'triangle', attack: 0.012, cut: 1000 }, // (not darker: a phone can't play the low part)
+  box: { type: 'triangle', attack: 0.003 },
+  run: { type: 'sawtooth', attack: 0.006, cut: 750 }, // the Chase
+  strings: { type: 'sawtooth', attack: 0.008, cut: 2400 },
+  hum: { type: 'triangle', attack: 0.15, cut: 900 }, // the Mirror
+  bells: { type: 'sine', attack: 0.002 },
+  dread: { type: 'sawtooth', attack: 0.1, cut: 2200 },
+};
+
+export function createAudio({ muted = false, volume = 0.8, music = true } = {}) {
   let ctx = null;
   let master = null;
   let noiseBuffer = null;
   let isMuted = muted;
   let vol = volume;
+  let withMusic = music;
+  let band = null; // { out, gate, ...LAYERS }: where the music's notes go. gate: only for the dread
+  let hushed = false;
 
   function unlock() {
     if (!ctx) {
@@ -32,6 +49,7 @@ export function createAudio({ muted = false, volume = 0.8 } = {}) {
       master.connect(comp);
       comp.connect(ctx.destination);
       noiseBuffer = makeNoise(ctx);
+      band = makeBand();
     }
     if (ctx.state === 'suspended') ctx.resume();
   }
@@ -40,6 +58,30 @@ export function createAudio({ muted = false, volume = 0.8 } = {}) {
 
   function applyGain() {
     if (master) master.gain.setTargetAtTime(isMuted ? 0 : vol, ctx.currentTime, 0.02);
+  }
+
+  function makeBand() {
+    const out = ctx.createGain();
+    out.connect(master);
+    const gate = ctx.createGain();
+    gate.connect(out);
+    const layers = Object.entries(LAYERS).map(([name, { cut }]) => {
+      const to = name === 'dread' ? gate : out;
+      if (!cut) return [name, to];
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = cut;
+      f.connect(to);
+      return [name, f];
+    });
+    return { out, gate, ...Object.fromEntries(layers) };
+  }
+  // Goes to `to` now, whatever was planned before. back: seconds until it comes up again.
+  function fade({ gain }, to, speed, back = null) {
+    const now = ctx.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(to, now, speed);
+    if (back !== null) gain.setTargetAtTime(1, now + back, 0.1);
   }
 
   // --- building blocks -------------------------------------------------------
@@ -51,7 +93,7 @@ export function createAudio({ muted = false, volume = 0.8 } = {}) {
     g.exponentialRampToValueAtTime(0.0001, t0 + dur);
   }
 
-  function tone(type, f0, f1, dur, peak, { when = 0, attack = 0.005, filter } = {}) {
+  function tone(type, f0, f1, dur, peak, { when = 0, attack = 0.005, filter, out = master } = {}) {
     const t0 = ctx.currentTime + when;
     const osc = ctx.createOscillator();
     osc.type = type;
@@ -69,7 +111,7 @@ export function createAudio({ muted = false, volume = 0.8 } = {}) {
       node = f;
     }
     node.connect(g);
-    g.connect(master);
+    g.connect(out);
     osc.start(t0);
     osc.stop(t0 + dur + 0.05);
   }
@@ -292,9 +334,35 @@ export function createAudio({ muted = false, volume = 0.8 } = {}) {
         /* never let a sound break the game */
       }
     },
+    music(notes) {
+      if (!withMusic || !notes?.length || !ready()) return;
+      try {
+        if (hushed) {
+          hushed = false;
+          fade(band.out, 1, 0.05);
+        }
+        if (notes.some((n) => n.layer === 'dread')) fade(band.gate, 1, 0.01);
+        for (const { layer, f, when, dur, peak } of notes) tone(LAYERS[layer].type, f, f, dur, peak, { when, attack: LAYERS[layer].attack, out: band[layer] });
+      } catch {
+        /* never let a sound break the game */
+      }
+    },
+    duck({ to = 0.3, hold = 0.22 } = {}) {
+      if (!withMusic || !ready()) return;
+      hushed = to === 0;
+      fade(band.out, to, 0.012, hushed ? null : hold);
+      fade(band.gate, 0, 0.02);
+    },
     setMuted(m) {
       isMuted = m;
       applyGain();
+    },
+    setMusic(on) {
+      if (withMusic && !on && band) {
+        fade(band.out, 0, 0.02); // also the notes that are still to come in this beat
+        hushed = true;
+      }
+      withMusic = on;
     },
     setVolume(v) {
       vol = Math.max(0, Math.min(1, v));

@@ -80,6 +80,7 @@ const chase = {
     'When it’s sure of you, go another way. Its claw gets stuck, and you catch up.',
   ],
   start: (how) => createChase(how),
+  tense: (s) => s.phase === 'come' && !s.way && !s.closed && s.sure >= LINE, // the music: a lie works now (never with a closed way)
   view: createChaseView,
   angry: ['IT FLIES FASTER', 'THE STORM IS HERE'],
   last: ['YOU CAUGHT UP', 'Jump at it when the ring turns gold'],
@@ -128,6 +129,7 @@ const mirror = {
     'Don’t hold too long: the glass breaks.',
   ],
   start: (how) => createMirror(how),
+  tense: (s) => s.phase === 'hold' && Boolean(s.warned), // the music: THE GLASS IS BREAKING, strike now
   view: createMirrorView,
   holds: true,
   angry: ['IT MAKES A FALSE YOU', 'ONLY THE REAL ONE IS CRACKED'],
