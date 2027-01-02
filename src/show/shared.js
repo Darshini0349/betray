@@ -69,10 +69,11 @@ export function createReader(options, { decay = 0.8, prior = 0.25, start = {}, d
 
 // Health, the pot, the boss's temper and the event list: the same in every act.
 // harm: x everything that hurts you (fair.js). glass: x everything that hurts, on both sides, and thirst: what the
-// boss gets back for every mistake you make (twists.js). It also counts how you play, for fair.js:
+// boss gets back for every mistake you make (twists.js). frail: x what your lies do to the boss, and graze: x what it
+// costs when you go along with the claw (both for ONE LIFE: oneLife.js). It also counts how you play, for fair.js:
 //   turns, bad (real mistakes: the pot was gone), tricks (tries to fool it), acts and actTime (how fast you act)
 // and writes down your moves in `path`, for profile.js, and every turn in `log`, for the fight report (report.js).
-export function createCore({ you = 100, boss = 100, harm = 1, glass = 1, thirst = 0 } = {}) {
+export function createCore({ you = 100, boss = 100, harm = 1, glass = 1, thirst = 0, frail = 1, graze = 1 } = {}) {
   let list = [];
   const state = { you, boss, pot: 1, stage: 0, last: false, over: false, won: false, time: 0, close: 0, lies: 0, best: 0, hits: 0, turns: 0, bad: 0, tricks: 0, acts: 0, actTime: 0, path: '', log: [], double: false, standin: 0, slowed: 0 };
   let turn = {}; // what this turn has done so far: { how, cost, why, hit }
@@ -123,7 +124,7 @@ export function createCore({ you = 100, boss = 100, harm = 1, glass = 1, thirst 
     },
     // Act I: you let it hit you. It costs a little, but it trusts you more: the pot grows.
     grab(amount, data) {
-      const hurt = cost(amount);
+      const hurt = cost(amount * graze);
       state.turns += 1;
       state.pot = Math.min(POT_MAX, state.pot + 1);
       turn.cost = Math.min(state.you, hurt);
@@ -161,7 +162,7 @@ export function createCore({ you = 100, boss = 100, harm = 1, glass = 1, thirst 
     wound(amount, data) {
       const pot = state.pot;
       const twice = state.double; // your power (powers.js)
-      const hurt = Math.round(amount * (twice ? 2 : 1) * glass);
+      const hurt = Math.round(amount * (twice ? 2 : 1) * glass * frail);
       state.double = false;
       state.pot = 1;
       state.turns += 1;

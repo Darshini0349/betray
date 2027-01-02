@@ -7,6 +7,8 @@ import { openBoss, pips, stepRows } from './bossCard.js';
 import { bosses } from './bosses.js';
 import { challengeOf, dailyRun, dayOf } from './daily.js';
 import { nameOfDay, openDaily } from './dailyCard.js';
+import { openLife } from './lifeCard.js';
+import { lifeBest } from './oneLife.js';
 import { drawFace } from './face.js';
 import { getPower, powerOf, POWERS, isUnlocked } from './powers.js';
 import { openPowers } from './powersCard.js';
@@ -61,7 +63,7 @@ export function openActs(app, { onClose } = {}) {
     });
   }
 
-  // Four small tiles: the daily challenge, your power, your last fight, and what kind of player you are.
+  // Small tiles: ONE LIFE, the daily challenge, your power, your last fight, and what kind of player you are.
   const tiles = dlg.el.querySelector('.tiles');
   const tile = (small, big, open) => {
     const b = document.createElement('button');
@@ -77,6 +79,7 @@ export function openActs(app, { onClose } = {}) {
   if (tiles) {
     const today = challengeOf(dayOf());
     const { best } = dailyRun(run, today.day);
+    tile(lifeBest(run) ? `Your record: ${lifeBest(run)}` : 'New: how far can you get?', 'ONE LIFE', () => openLife(app));
     tile(best ? 'Daily challenge · WON' : 'Daily challenge', `${nameOfDay(today)}`, () => openDaily(app));
     if (POWERS.some((p) => isUnlocked(run, p.id))) {
       const mine = () => getPower(powerOf(readRun(app.save.data)))?.name ?? 'NONE';

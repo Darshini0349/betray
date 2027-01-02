@@ -56,6 +56,7 @@ export function tidyRun(run) {
     bosses: perBoss(r.bosses, (b) => ({ won: whole(b.won, 99999), tries: whole(b.tries, 99999), lost: whole(b.lost, 99999), best: whole(b.best, 100), taught: Boolean(b.taught), rank: whole(b.rank, 3) })),
     power: r.power === 'none' || getPower(r.power) ? r.power : null,
     daily: tidyDaily(r.daily),
+    life: r.life && typeof r.life === 'object' ? { best: whole(r.life.best, 999) } : null,
   };
 }
 
@@ -104,6 +105,7 @@ export function mergeRuns(here, there) {
     ),
     power: a.power ?? b.power,
     daily: mergeDaily(a.daily, b.daily),
+    life: a.life && b.life ? { best: Math.max(a.life.best, b.life.best) } : (a.life ?? b.life),
   };
 }
 

@@ -9,13 +9,14 @@
 //           also { chase, mirror }: the harder fights of Acts II and III. Their fight I is the one in the story
 //   power   the power you take into a fight (powers.js). null: the first you have, 'none': no power
 //   daily   the daily challenge (daily.js)
+//   life    ONE LIFE: { best }, the most bosses you fooled in one run (oneLife.js)
 
 export const LAST_ACT = 3;
 export const BOSSES = ['conductor', 'actor', 'twins']; // in the order NEXT BOSS brings them
 export const HARDER = { chase: 2, mirror: 3 }; // acts of the story with fights II and III: their name and number
 export const FOES = [...BOSSES, ...Object.keys(HARDER)]; // everything in run.bosses
 
-export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {}, level: null, diary: '', power: null, daily: null });
+export const freshRun = () => ({ act: 1, moves: {}, best: 0, close: 0, lies: 0, tries: {}, lost: {}, taught: {}, bosses: {}, level: null, diary: '', power: null, daily: null, life: null });
 
 export const readRun = (data) => ({ ...freshRun(), ...(data?.show ?? {}) });
 

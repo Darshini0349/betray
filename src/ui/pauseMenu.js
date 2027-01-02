@@ -1,6 +1,6 @@
 // The pause menu: Resume (focused), Restart, Settings, Map. Esc or P resumes.
 //
-//   openPauseMenu(app, { level, onResume, onRestart, onMap, mapLabel = 'MAP', help })
+//   openPauseMenu(app, { level, onResume, onRestart, onMap, mapLabel = 'MAP', restartLabel = 'RESTART', help })
 
 import { openDialog } from './dialog.js';
 import { openSettings } from './settings.js';
@@ -9,7 +9,7 @@ import { applyLevelColors } from '../theme.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-export function openPauseMenu(app, { level, onResume, onRestart, onMap, mapLabel = 'MAP', help }) {
+export function openPauseMenu(app, { level, onResume, onRestart, onMap, mapLabel = 'MAP', restartLabel = 'RESTART', help }) {
   let settings = null;
   let choice = 'resume';
   const dlg = openDialog(app.ui, {
@@ -21,7 +21,7 @@ export function openPauseMenu(app, { level, onResume, onRestart, onMap, mapLabel
       <h2 class="sheet-title">PAUSED</h2>
       <button class="btn btn-primary pause-resume" type="button">RESUME <kbd>Esc</kbd></button>
       <div class="pause-row">
-        <button class="btn btn-secondary" type="button" data-go="restart">RESTART</button>
+        <button class="btn btn-secondary" type="button" data-go="restart">${restartLabel}</button>
         <button class="btn btn-secondary" type="button" data-go="settings">SETTINGS</button>
         <button class="btn btn-secondary" type="button" data-go="map">${mapLabel}</button>
       </div>

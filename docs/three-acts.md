@@ -135,6 +135,28 @@ acts card and the end card; after a won act it is a button in the corner of the 
 Only the last fight is kept, until the game is closed; it is not in the save. It only watches: no rule reads it.
 `node dev/reportBots.mjs` prints the reports of a few test players.
 
+## One Life
+
+One health bar, one fight after another, until something gets you (`src/show/oneLife.js`, cards in `lifeCard.js`). It opens
+when Act I is won, on the PLAY card, and only uses acts you have won. Every round brings everybody once, in a new order, with
+the roofs and the mirrors spread out. Your health stays as it is; nothing is given back.
+
+Different from the normal fights are only these numbers (`LIFE`): your lies hurt twice as much (short fights), going along
+with the claw costs 1 instead of 3 to 5 (in Act I that is how you play, not a mistake), and every fight gives 3% less time and
+5% dearer mistakes. Special rules: one from fight 3 on, two from fight 7 on. No powers, and the fair level stays out of it, so
+records can be compared. The record (`run.life.best`) is saved after every fight.
+
+How many bosses they fool, 300 runs each (`node dev/lifeBots.mjs`), with all three acts won:
+
+| Player | Half of them get | The best 10% |
+| --- | --- | --- |
+| Presses anything | 0 | 1 |
+| Only plays safe, never lies | 0 | 0 |
+| Beginner, many mistakes | 1 | 2 |
+| Knows the rules, slow and clumsy | 3 | 5 |
+| Knows the rules, okay timing | 5 | 6 |
+| Good | 6 | 8 |
+
 ## Reasons to play again
 
 All three open once Act I is won, on the card behind PLAY.

@@ -102,7 +102,7 @@ function halves(ctx, text) {
   return best;
 }
 
-// Big words over the whole stage, while time stands still.
+// Big words over the whole stage, while time stands still. kicker: small words above them.
 export function drawBanner(ctx, L, banner, P) {
   if (!banner) return;
   const k = clamp01(banner.t / 0.14) * clamp01((banner.dur - banner.t) / 0.18);
@@ -111,23 +111,27 @@ export function drawBanner(ctx, L, banner, P) {
   const y = L.h * (tall ? 0.52 : 0.55);
   ctx.save();
   ctx.globalAlpha = k;
+  // the words under it: smaller if they're too wide, and on two lines if they'd get too small to read
+  let lines = banner.sub ? [banner.sub] : [];
+  let s = Math.max(15, size * 0.36);
+  const font = () => (ctx.font = `600 ${Math.round(s)}px ${theme.font.body}`);
+  font();
+  const fit = () => (s * (L.w - 32)) / Math.max(...lines.map((l) => ctx.measureText(l).width));
+  if (lines.length && fit() < 14) lines = halves(ctx, banner.sub);
+  if (lines.length) s = Math.min(s, Math.floor(fit()));
+  const top = y - size * (banner.sub ? 1.65 : 1.1);
+  const band = size * (banner.sub ? 3.3 : 2.2) + Math.max(0, lines.length - 1) * s * 1.3;
   ctx.fillStyle = alpha(P.night, 0.86);
-  const band = size * (banner.sub ? 3.3 : 2.2);
-  ctx.fillRect(0, y - band / 2, L.w, band);
+  ctx.fillRect(0, top, L.w, band);
   ctx.fillStyle = P.brass;
-  ctx.fillRect(0, y - band / 2, L.w, 2);
-  ctx.fillRect(0, y + band / 2 - 2, L.w, 2);
-  drawTitleCard(ctx, { x: L.w / 2, y: y - (banner.sub ? size * 0.4 : 0), kicker: '', title: banner.title, size: size * (1.25 - 0.25 * clamp01(banner.t / 0.14)), kickerSize: 1, color: P.bone, maxWidth: L.w - 40 }, P, theme.font);
-  if (banner.sub) {
-    let s = Math.max(15, size * 0.36);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = P.bone;
-    ctx.font = `600 ${Math.round(s)}px ${theme.font.body}`;
-    const w = ctx.measureText(banner.sub).width;
-    if (w > L.w - 32) ctx.font = `600 ${Math.floor((s * (L.w - 32)) / w)}px ${theme.font.body}`;
-    ctx.fillText(banner.sub, L.w / 2, y + size * 0.72);
-  }
+  ctx.fillRect(0, top, L.w, 2);
+  ctx.fillRect(0, top + band - 2, L.w, 2);
+  drawTitleCard(ctx, { x: L.w / 2, y: y - (banner.sub ? size * 0.4 : 0), kicker: banner.kicker ?? '', kickerAbove: Boolean(banner.kicker), title: banner.title, size: size * (1.25 - 0.25 * clamp01(banner.t / 0.14)), kickerSize: banner.kicker ? Math.max(12, size * 0.3) : 1, color: P.bone, maxWidth: L.w - 40 }, P, theme.font);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = P.bone;
+  font();
+  lines.forEach((l, i) => ctx.fillText(l, L.w / 2, y + size * 0.72 + i * s * 1.3));
   ctx.restore();
 }
 

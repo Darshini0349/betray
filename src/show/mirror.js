@@ -38,10 +38,10 @@ export const MIRROR = {
   last: { clock: 3.4, back: 18 }, // the last blow: where would you run?
 };
 
-export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits = {}, twists = [], same = false } = {}) {
+export function createMirror({ seed = randomSeed(), slow = 1, harm = 1, habits = {}, twists = [], same = false, carry = {} } = {}) {
   const rng = createRng(seed);
   const has = (twist) => twists.includes(twist);
-  const core = createCore({ harm, ...strainOf(twists) });
+  const core = createCore({ harm, ...strainOf(twists), ...carry });
   const s = core.state;
   const weight = Object.fromEntries(MIRRORS.map((m) => [m, 1 + (habits[m] ?? 0)]));
   // Your favourite way out, from Acts I and II: the answer to its last question.

@@ -1430,9 +1430,6 @@ button {
     grid-auto-columns: 1fr;
     margin-top: 0;
   }
-  .tile:last-child:nth-child(odd) {
-    grid-column: auto;
-  }
   .acts:has(.boss-row) > .act-row {
     grid-column: 1;
   }
@@ -1831,7 +1828,9 @@ button {
 .tile b {
   font: 700 15px/1.2 var(--font-display);
 }
-.tile:last-child:nth-child(odd) {
+/* ONE LIFE on a row of its own, and so is the last one if it would stand alone */
+.tile:first-child,
+.tile:last-child:nth-child(even) {
   grid-column: 1 / -1;
 }
 .tile:hover,
@@ -1841,6 +1840,25 @@ button {
 }
 .daily-more .btn-ghost {
   color: var(--ink);
+}
+.life-lead {
+  margin: 0;
+  font: 600 17px/1.35 var(--font-body);
+  text-wrap: balance;
+}
+.life-rules {
+  margin: var(--space-m) 0 0;
+  padding: 0;
+  list-style: none;
+  font: 400 15px/1.35 var(--font-body);
+}
+.life-rules li,
+.life-sheet .daily-next {
+  text-wrap: balance;
+}
+.life-rules li {
+  padding: var(--space-s) 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
 }
 .pips {
   display: flex;
@@ -1864,6 +1882,22 @@ button {
   }
   .fight-row {
     min-height: 50px;
+  }
+  .tile:first-child,
+  .tile:last-child:nth-child(even) {
+    grid-column: auto; /* all of them in one row */
+  }
+  .sheet.life-sheet {
+    width: min(94vw, 640px);
+  }
+  .life-lead br {
+    display: none;
+  }
+  .life-rules {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-m);
+    margin-top: var(--space-s);
   }
   .boss-sheet .sheet-title,
   .powers-sheet .sheet-title {

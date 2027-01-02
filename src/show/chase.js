@@ -31,10 +31,10 @@ export const CHASE = {
   last: { lead: 1.5, window: 0.3, back: 16 }, // the leap: one jump, at the right moment
 };
 
-export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = {}, twists = [] } = {}) {
+export function createChase({ seed = randomSeed(), slow = 1, harm = 1, habits = {}, twists = [], carry = {} } = {}) {
   const rng = createRng(seed);
   const has = (twist) => twists.includes(twist);
-  const core = createCore({ harm, ...strainOf(twists) });
+  const core = createCore({ harm, ...strainOf(twists), ...carry });
   // It remembers Act I: it already has a small idea of which way you like.
   const total = Math.max(1, WAYS.reduce((n, w) => n + (habits[w] ?? 0), 0));
   const start = Object.fromEntries(WAYS.map((w) => [w, (0.8 * (habits[w] ?? 0)) / total]));

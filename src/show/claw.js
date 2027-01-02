@@ -9,6 +9,7 @@
 //   two claws (the Twins): while they agree, nothing hurts them. Step away and they split. Then either one
 //   can grab you, but if both miss you while they're sure, they crash.
 //   a second claw that guards another spot, a healing boss ... (`twists`, for the harder fights: twists.js)
+//   (carry: what you bring along from the fight before, for ONE LIFE: oneLife.js)
 //   no claw yet, and a closed spot (the Conductor): it listens. Notes it expected make your lie stronger.
 
 import { createRng, randomSeed } from '../engine/rng.js';
@@ -34,12 +35,12 @@ export const CLAW = {
   last: { clock: 2.6, swap: 0.42, back: 18 }, // the last blow: its claw jumps around
 };
 
-export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'counter', twists = [] } = {}) {
+export function createClaw({ seed = randomSeed(), slow = 1, harm = 1, boss = 'counter', twists = [], carry = {} } = {}) {
   const rng = createRng(seed);
   const has = (twist) => twists.includes(twist);
   const mind = MINDS[boss].make(rng, { guard: has('guard') });
   const R = { ...CLAW, ...MINDS[boss].rules };
-  const core = createCore({ harm: (1 + (harm - 1) * R.swing) * (has('glass') ? TWIST.glass : 1) });
+  const core = createCore({ harm: (1 + (harm - 1) * R.swing) * (has('glass') ? TWIST.glass : 1), ...carry });
   const s = core.state;
   Object.assign(s, { phase: 'choose', turn: 0, guess: null, sure: 0.25, claws: [], fake: false, watch: false, closed: null, agree: false, ready: false, clock: 1, t: 0, spot: null, moves: { left: 0, right: 0, up: 0, down: 0 }, result: null, caught: 0, crashes: 0 });
 

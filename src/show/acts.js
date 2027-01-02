@@ -25,6 +25,7 @@ const claw = {
   ways: CLAW_WAYS,
   options: SPOTS,
   theme: {},
+  line: 'It learns what you always do',
   intro: ['It learns what you always do.', 'So lie to it.'],
   note: [
     '{move} to go where the claw waits. It hits you at once, but only a little, and your lie gets stronger.',
@@ -209,6 +210,26 @@ export function actOfDay({ act: id = 1, boss, twists, seed }) {
     intro: [`${twistNames(twists)}.`],
     note: [...twists.map((t) => TWISTS[t].note(act.they)), ...act.note],
     start,
+  };
+}
+
+// A fight of ONE LIFE (oneLife.js): any fight, with the health you have left and the special rules it came with.
+// There is no note before it, only big words: who it is, and the new rule.
+export function actOfLife({ n, act: id, boss, twists, seed, carry }) {
+  const act = getBoss(boss) ? actAgainst(boss) : getAct(id);
+  const start = {
+    1: ({ slow, harm }) => createClaw({ slow, harm, seed, boss, twists, carry }),
+    2: (how) => createChase({ ...how, seed, twists, carry }),
+    3: (how) => createMirror({ ...how, seed, twists, carry }),
+  }[id];
+  const [rule] = twists;
+  return {
+    ...act,
+    kicker: `ONE LIFE · FIGHT ${n}`,
+    full: `${act.name}, fight ${n} of One Life`,
+    twists,
+    start,
+    words: twists.length === 1 ? `${TWISTS[rule].name}. ${TWISTS[rule].line(act.they)}` : twists.length ? twistNames(twists) : `${act.line}.`,
   };
 }
 

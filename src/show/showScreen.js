@@ -3,6 +3,7 @@
 // boss: Act I against another boss (bosses.js). It isn't part of the story: a win opens a card, not a scene.
 //   rank 2 and 3: the harder fights against it (twists.js). Acts II and III have them too.
 // daily: the daily challenge of that day (daily.js). It changes nothing else, only its own result.
+// life: a fight of ONE LIFE (oneLife.js). A win goes straight on to the next one.
 
 import { fightLayout } from '../render/layout.js';
 import { createTune } from '../audio/music.js';
@@ -13,11 +14,13 @@ import { theme, paletteFor, applyLevelColors } from '../theme.js';
 import { touchFirst } from '../input/input.js';
 import { openPauseMenu } from '../ui/pauseMenu.js';
 import { createActNote } from '../ui/actNote.js';
-import { actAgain, actAgainst, actOfDay, foeOf, noteFor } from './acts.js';
+import { actAgain, actAgainst, actOfDay, actOfLife, foeOf, noteFor } from './acts.js';
 import { getBoss } from './bosses.js';
 import { afterFight, easeFor, fairWords, levelFor, timeFor } from './fair.js';
 import { afterAct, afterBoss, bossMayGoSlower, bossRun, habitsBefore, HARDER, isRankOpen, mayGoSlower, nextFight, readRun, SLOWER, taughtBoss } from './run.js';
 import { afterDaily, challengeOf, dailyRun, dailyText } from './daily.js';
+import { afterLife, boutOf, fooledBy, newLife, nextLife } from './oneLife.js';
+import { createLifeEnd } from './lifeCard.js';
 import { getPower, newPower, powerFrom, powerOf, usesOf, withPower } from './powers.js';
 import { createPowerButton, powerArt } from './powerButton.js';
 import { twistNames, twistsOf } from './twists.js';
@@ -32,33 +35,35 @@ const BEAT = [0.6, 0.47, 0.37]; // seconds between two drums, per stage of its t
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
 const LATE = 0.18; // Act III: let go of one arrow over the wrong mirror, and you have this long to press the next
 
-export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null, rank: asked = 1, daily = null, retry = false, slower = false }) {
+export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null, rank: asked = 1, daily = null, life = null, retry = false, slower = false }) {
   const run = readRun(app.save.data);
   const today = daily ? challengeOf(daily) : null;
-  const id = today?.act ?? wantedAct;
-  const boss = today ? (getBoss(today.boss) ? today.boss : null) : id === 1 && getBoss(wanted) ? wanted : null;
+  const bout = life ? boutOf(life) : null;
+  const given = today ?? bout; // a fight that was picked for you: no fight I to III, and it isn't fitted to you
+  const id = given?.act ?? wantedAct;
+  const boss = given ? (getBoss(given.boss) ? given.boss : null) : id === 1 && getBoss(wanted) ? wanted : null;
   const story = Object.keys(HARDER).find((k) => HARDER[k] === id) ?? null; // this act has harder fights too
-  const rank = !today && (boss ?? story) && isRankOpen(run, boss ?? story, asked) ? asked : 1;
+  const rank = !given && (boss ?? story) && isRankOpen(run, boss ?? story, asked) ? asked : 1;
   const foe = boss ?? (rank > 1 ? story : null); // whose fights I to III this one counts for. Null: it's the story
-  const act = today ? actOfDay(today) : boss ? actAgainst(boss, { rank }) : actAgain(id, { rank });
+  const act = today ? actOfDay(today) : bout ? actOfLife(bout) : boss ? actAgainst(boss, { rank }) : actAgain(id, { rank });
   const here = { act: id, boss, rank, daily }; // the same fight again
   const touch = touchFirst(innerHeight > innerWidth * 1.15);
   const P = { ...paletteFor(act) };
   // How hard: what the player chose, and the level from the fights before (fair.js). It stays the same all fight.
-  // The daily challenge is the same for everyone, so there the level stays out of it.
-  const fair = app.save.data.fair !== false && !today;
+  // The daily challenge and ONE LIFE are the same for everyone, so there the level stays out of it.
+  const fair = app.save.data.fair !== false && !given;
   const level = fair ? levelFor(run, { act: id, boss: foe, rank }) : 0;
   const ease = easeFor(level);
-  const slow = timeFor((app.save.data.slowTimer ? theme.timing.slowTimer : 1) * (slower ? SLOWER : 1), ease.time);
+  const slow = timeFor((app.save.data.slowTimer ? theme.timing.slowTimer : 1) * (slower ? SLOWER : 1), ease.time) * (bout?.time ?? 1);
   const habits = habitsBefore(run, id);
-  const powerId = today ? today.power : powerOf(run);
-  const game = withPower(act.start({ slow, harm: ease.harm, habits }), powerId, today ? 1 : usesOf(run, powerId));
+  const powerId = today ? today.power : bout ? null : powerOf(run);
+  const game = withPower(act.start({ slow, harm: ease.harm * (bout?.harm ?? 1), habits }), powerId, today ? 1 : usesOf(run, powerId));
   const s = game.state;
   const fx = createEffects({ reducedMotion: app.reducedMotion, shakeOn: () => app.save.data.shake });
   const view = act.view(P, { reducedMotion: app.reducedMotion, act, habits });
   const lesson = boss ? !bossRun(run, boss).taught : !run.taught[id];
 
-  let phase = retry ? 'ready' : 'intro';
+  let phase = retry || bout ? 'ready' : 'intro';
   let phaseTime = 0;
   let paused = false;
   let menu = null;
@@ -78,7 +83,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
   let fairLine = ''; // what changes in the next fight
   let told = 0; // moves the live help told you to make: they say nothing about you (profile.js)
   let kind = null; // the kind of player you were before this fight
-  const shown = { you: 100, boss: 100 };
+  const shown = { you: s.you, boss: s.boss };
 
   const layout = () => fightLayout(app.stage.width, app.stage.height);
   const said = document.createElement('p');
@@ -89,7 +94,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
     if (said.textContent !== text) said.textContent = text;
   };
 
-  let note = retry ? null : createActNote(app, { ...act, note: noteFor(act, touch) }, layout);
+  let note = phase === 'ready' ? null : createActNote(app, { ...act, note: noteFor(act, touch) }, layout);
 
   const corner = document.createElement('button');
   corner.type = 'button';
@@ -123,8 +128,10 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
         freeze = Math.max(freeze, theme.timing.resumeHold);
         document.activeElement?.blur?.();
       },
+      restartLabel: bout ? 'NEW RUN' : undefined,
       onRestart() {
         menu = null;
+        if (bout) return fight(newLife(readRun(app.save.data)));
         app.go('act', { ...here, retry: true, slower });
       },
       onMap() {
@@ -159,6 +166,10 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
   const offAny = app.input.onAny(() => {
     app.audio.unlock();
     if (phase === 'intro') begin();
+    if (banner?.skip && !paused) {
+      banner = null; // you've read it: go. (This same press isn't a move yet.)
+      phaseTime = 0;
+    }
   });
   // A finger on the glass is faster than a tap: use it at once for the leap in Act II.
   const canvas = app.stage.canvas;
@@ -257,9 +268,16 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
   window.addEventListener('blur', onBlur);
 
   // --- what happened --------------------------------------------------------------
-  function announce(title, sub, dur = 1.15) {
-    banner = { title, sub, t: 0, dur };
-    say(`${title}. ${sub ?? ''}`);
+  function announce(title, sub, dur = 1.15, more = {}) {
+    banner = { title, sub, t: 0, dur, ...more };
+    say(`${more.kicker ? `${more.kicker}. ` : ''}${title}. ${sub ?? ''}`);
+  }
+
+  // ONE LIFE: the next fight, in the next moment.
+  const fight = (next) => app.go('act', { act: boutOf(next).act, life: next });
+  function callOut() {
+    const record = life.record > 0 && life.n === life.record + 2; // the fight before this one broke it
+    announce(act.name.toUpperCase(), act.words, act.twists.length ? 2.6 : 1.7, { kicker: `FIGHT ${life.n}${record ? ' · NEW RECORD' : ''}`, skip: true });
   }
 
   function react() {
@@ -406,10 +424,10 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
     if (saved) return;
     saved = true;
     const now = readRun(app.save.data);
-    const next = today ? afterDaily(now, daily, s) : foe ? afterBoss(now, foe, s, rank) : afterAct(now, id, s);
+    const next = today ? afterDaily(now, daily, s) : life ? afterLife(now, fooledBy(life, s)) : foe ? afterBoss(now, foe, s, rank) : afterAct(now, id, s);
     const show = fair ? afterFight(next, s, { used: level, slower }) : next;
     if (fair) fairLine = fairWords(level, levelFor(show, { act: id, boss: foe, rank }));
-    won = { power: newPower(now, show), rank: foe && !today && bossRun(show, foe).rank > bossRun(now, foe).rank ? rank : 0 };
+    won = { power: newPower(now, show), rank: foe && !given && bossRun(show, foe).rank > bossRun(now, foe).rank ? rank : 0 };
     if (won.power && show.power !== 'none') show.power = won.power; // you take the new one along at once
     kind = typeOf(now);
     keepFight(app, { s, act, id });
@@ -418,7 +436,8 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
 
   function finish() {
     phase = 'over';
-    if (!s.won) openLostCard();
+    if (life) s.won ? fight(nextLife(life, s)) : openLifeCard();
+    else if (!s.won) openLostCard();
     else if (today) openDailyCard();
     else if (foe) openWonCard();
     else app.go('story', { after: id });
@@ -542,6 +561,15 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
     say(`${act.they ? 'They' : 'It'} read you. ${near} ${fairLine}`);
   }
 
+  // ONE LIFE, over: how many you fooled, and once more from the start.
+  function openLifeCard() {
+    card = createLifeEnd(app, { life, act, fooled: fooledBy(life, s), why: act.lost[why], onAgain: () => fight(newLife(readRun(app.save.data))) });
+    addLines();
+    app.ui.appendChild(card);
+    card.querySelector('.btn-primary').focus({ preventScroll: true });
+    say(card.querySelector('.poster-verdict').textContent);
+  }
+
   const model = (gdt) => ({ L: layout(), s, dt: gdt, dpr: app.stage.dpr, fx, phase, phaseTime, help, touch, calm: app.reducedMotion(), slow, playing: phase === 'play' && !banner, time: performance.now() / 1000 });
 
   return {
@@ -587,6 +615,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
       if (phase === 'ready' && phaseTime > theme.timing.curtainOpen + 0.08) {
         phase = 'play';
         phaseTime = 0;
+        if (bout) callOut();
       }
       if (banner) {
         banner.t += dt;
@@ -635,7 +664,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
       drawBanner(ctx, L, banner, P);
     },
 
-    debug: () => ({ act: id, boss, foe, rank, daily, power: game.power, phase, state: s, banner, help, paused, freeze, game, slow, level, harm: ease.harm }),
+    debug: () => ({ act: id, boss, foe, rank, daily, life, power: game.power, phase, state: s, banner, help, paused, freeze, game, slow, level, harm: ease.harm }),
     pause,
     tapOrigin: () => view.tapOrigin?.(layout()) ?? { x: layout().arena.cx, y: layout().arena.cy, deadZone: 1 },
     exit() {
