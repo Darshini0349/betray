@@ -6,6 +6,7 @@
 
 import { createStage } from '../render/stage.js';
 import { createInput } from '../input/input.js';
+import { createBuzz } from '../input/buzz.js';
 import { createAudio } from '../audio/audio.js';
 import { createSave } from './save.js';
 import { createAccount } from '../account/account.js';
@@ -33,6 +34,7 @@ export function createApp({ canvas, uiRoot }) {
   const save = createSave(undefined, setup.pretend ? 'betray.pretend.save' : undefined); // pretend players never touch the real save
   const account = createAccount({ save, setup });
   const audio = createAudio({ muted: save.data.muted, volume: save.data.volume, music: save.data.music });
+  const buzz = createBuzz({ on: save.data.buzz });
   const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reducedMotion = () => Boolean(motionQuery?.matches);
   const curtain = createCurtain(document.body, { reducedMotion });
@@ -52,10 +54,11 @@ export function createApp({ canvas, uiRoot }) {
     save,
     account,
     audio,
+    buzz,
     curtain,
     ui: uiRoot,
     reducedMotion,
-    // Player settings (saved): { muted, volume, music, shake, slowTimer }
+    // Player settings (saved): { muted, volume, music, shake, buzz, slowTimer }
     settings: {
       get data() {
         return save.data;
@@ -65,6 +68,7 @@ export function createApp({ canvas, uiRoot }) {
         audio.setMuted(save.data.muted);
         audio.setVolume(save.data.volume);
         audio.setMusic(save.data.music);
+        buzz.setOn(save.data.buzz);
       },
     },
     input: createInput(canvas, { tapOrigin: () => screen?.tapOrigin?.() }),

@@ -24,6 +24,7 @@ colours, and good play meant being hit in up to 82% of turns for about 3 health)
 - **Danger:** one mistake costs 9 to 20 health and the whole pot.
 - **It gets angry** at two thirds and one third of its health: faster, new light, more drums.
 - **Music** (`src/audio/music.js`, made in code): every act has its own tune. Act I: a slow walk and a music box. Act II: it runs, with strings that climb. Act III: a hollow hum and glass bells, two beats forwards, then the same two backwards. In all three, one more high note joins for every step of your lie, and the same tense sound means NOW: Act I and II, a lie works (the same rule as the golden edges, so never with NO METER, a closed way, or while the Actor may be faking); Act III, the glass is breaking. Silence before the last blow. On/off in Settings.
+- **Vibration** (`src/input/buzz.js`, Android only: iPhone browsers can't): only when something touches. A tick when it learns you, one buzz when it gets you, tap-and-buzz when your lie lands (longer for a bigger lie), the longest for the last blow. On/off in Settings, and the switch is only there on a phone that can do it.
 - **One last blow** in slow motion. Miss it, and it stands up again.
 
 ## The other bosses of Act I

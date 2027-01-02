@@ -1,5 +1,6 @@
-// Settings: sound on/off, volume, music, screen shake, slower timer, fair difficulty. Saved straight away.
+// Settings: sound on/off, volume, music, screen shake, vibration, slower timer, fair difficulty. Saved straight away.
 // Every toggle says ON or OFF in words, and its switch moves: never colour alone.
+// Vibration is only there on a phone that can do it. Switch it on, and you feel it.
 // The last line says which version this is.
 //
 //   openSettings(app, { onClose })
@@ -35,6 +36,7 @@ export function openSettings(app, { onClose } = {}) {
       </div>
       ${row('music', 'Music', '', d.music)}
       ${row('shake', 'Screen shake', '', d.shake)}
+      ${app.buzz.can() ? row('buzz', 'Vibration', '', d.buzz) : ''}
       ${row('slowTimer', 'Slower timer', `${slow}× more time to dodge`, d.slowTimer)}
       ${row('fair', 'Fair difficulty', 'Gets easier or harder to fit you', d.fair)}
       <button class="btn btn-primary sheet-done" type="button">DONE</button>
@@ -57,6 +59,7 @@ export function openSettings(app, { onClose } = {}) {
       const key = b.dataset.key;
       app.settings.set(key === 'sound' ? { muted: !on } : { [key]: on });
       app.audio.play('click');
+      if (key === 'buzz' && on) app.buzz.play('hit');
     });
   });
   const range = el.querySelector('#set-volume');

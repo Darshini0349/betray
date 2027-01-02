@@ -265,6 +265,7 @@ export function createShowScreen(app, { act: wantedAct = 1, boss: wanted = null,
   function react() {
     for (const e of game.events()) {
       const L = layout();
+      app.buzz.feel(e);
       switch (e.type) {
         case 'close':
           freeze = 0.07;

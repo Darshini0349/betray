@@ -127,6 +127,7 @@ export function createDuelScreen(app, { session }) {
           fx.flash(e.hit ? P.blood : P.light, e.hit ? 0.34 : 0.14, 0.28);
           app.audio.play(e.hit ? 'swat' : 'smash', { k: 0.4 });
           if (e.hit) app.audio.play('hit');
+          if (e.hit) app.buzz.play(e.yours ? 'lie' : 'hit', { k: 0.5 }); // you feel whose hand it was
           if (e.gold) app.audio.play('close', { pot: 4 });
           say(`${taskWords(s()).title} ${taskWords(s()).sub}. You ${s().me}, your friend ${s().friend}.`);
           break;

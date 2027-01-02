@@ -53,7 +53,7 @@ describe('settings are saved', () => {
 
   it('starts with sound on, shake on, normal timer', () => {
     const s = createSave(memory());
-    expect(s.data).toMatchObject({ muted: false, volume: 0.8, music: true, shake: true, slowTimer: false });
+    expect(s.data).toMatchObject({ muted: false, volume: 0.8, music: true, shake: true, buzz: true, slowTimer: false });
   });
 
   it('remembers the tutorial per level; an old save keeps Level 1 done', () => {
@@ -70,9 +70,9 @@ describe('settings are saved', () => {
     const store = memory();
     store.setItem('betray.save.v1', JSON.stringify({ tutorialDone: true, muted: true, levels: {} }));
     const a = createSave(store);
-    expect(a.data).toMatchObject({ tutorialDone: true, muted: true, music: true, shake: true, slowTimer: false });
-    a.set({ slowTimer: true, volume: 0.35, music: false });
+    expect(a.data).toMatchObject({ tutorialDone: true, muted: true, music: true, shake: true, buzz: true, slowTimer: false });
+    a.set({ slowTimer: true, volume: 0.35, music: false, buzz: false });
     const b = createSave(store);
-    expect(b.data).toMatchObject({ slowTimer: true, volume: 0.35, music: false, muted: true });
+    expect(b.data).toMatchObject({ slowTimer: true, volume: 0.35, music: false, buzz: false, muted: true });
   });
 });
